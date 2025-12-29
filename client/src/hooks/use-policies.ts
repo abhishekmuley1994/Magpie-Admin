@@ -80,3 +80,16 @@ export function useDeletePolicy() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.policies.list.path] }),
   });
 }
+
+export function useGenerateSdk(id: number) {
+  return useQuery({
+    queryKey: [api.policies.generateSdk.path, id],
+    queryFn: async () => {
+      const url = buildUrl(api.policies.generateSdk.path, { id });
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to generate SDK");
+      return api.policies.generateSdk.responses[200].parse(await res.json());
+    },
+    enabled: id > 0,
+  });
+}

@@ -138,6 +138,12 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  app.get(api.policies.generateSdk.path, isAuthenticated, async (req, res) => {
+    const sdk = await storage.generatePolicySdk(Number(req.params.id));
+    if (!sdk) return res.status(404).json({ message: "Policy not found" });
+    res.json(sdk);
+  });
+
   // LLM Configs
   app.get(api.llmConfigs.list.path, isAuthenticated, async (req, res) => {
     const configs = await storage.getLlmConfigs();

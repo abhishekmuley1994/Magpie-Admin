@@ -23,6 +23,7 @@ export interface IStorage {
   createPolicy(policy: InsertPolicy): Promise<Policy>;
   updatePolicy(id: number, updates: UpdatePolicy): Promise<Policy>;
   deletePolicy(id: number): Promise<void>;
+  generatePolicySdk(id: number): Promise<{ code: string; language: string; filename: string } | undefined>;
 
   // LLM Configs
   getLlmConfigs(): Promise<LlmConfig[]>;
@@ -91,6 +92,125 @@ export class DatabaseStorage implements IStorage {
 
   async deletePolicy(id: number): Promise<void> {
     await db.delete(policies).where(eq(policies.id, id));
+  }
+
+  async generatePolicySdk(id: number): Promise<{ code: string; language: string; filename: string } | undefined> {
+    const policy = await this.getPolicy(id);
+    if (!policy) return undefined;
+
+    const sdkCode = `/**
+ * ${policy.name} Policy SDK
+ * Auto-generated integration code for content moderation
+ */
+
+interface PolicyCheckResult {
+  isSafe: boolean;
+  severity: string;
+  confidence: number;
+  violations: string[];
+}
+
+interface PolicyConfig {
+  name: string;
+  category: string;
+  severity: string;
+  rules: string;
+  blockThreshold: number;
+}
+
+const POLICY_CONFIG: PolicyConfig = {
+  name: "${policy.name}",
+  category: "${policy.category}",
+  severity: "${policy.severity}",
+  rules: "${(policy.rules || '').replace(/"/g, '\\"')}",
+  blockThreshold: ${(policy.actions as any)?.block || 0.8},
+};
+
+/**
+ * Check if content violates the ${policy.name} policy
+ * @param content - The content to check
+ * @returns {PolicyCheckResult} Analysis result
+ */
+export function checkPolicy(content: string): PolicyCheckResult {
+  // This is a placeholder that demonstrates SDK integration
+  // In production, this would call your AI Judge backend with this policy
+  
+  const violations: string[] = [];
+  const keywordLists = parseRules(POLICY_CONFIG.rules);
+  
+  for (const keyword of keywordLists) {
+    if (content.toLowerCase().includes(keyword.toLowerCase())) {
+      violations.push(keyword);
+    }
+  }
+
+  const confidence = Math.min(violations.length * 0.3, 1.0);
+  const isSafe = confidence < POLICY_CONFIG.blockThreshold;
+
+  return {
+    isSafe,
+    severity: POLICY_CONFIG.severity,
+    confidence,
+    violations,
+  };
+}
+
+/**
+ * Parse natural language rules into keyword list
+ */
+function parseRules(rules: string): string[] {
+  // Extract keywords from rules (simplified parser)
+  const matches = rules.match(/'([^']+)'/g) || [];
+  return matches.map(m => m.replace(/'/g, ''));
+}
+
+// ============================================
+// USAGE EXAMPLES
+// ============================================
+
+/*
+// Example 1: Basic content check
+const result = checkPolicy("This is some content to check");
+console.log("Is safe?", result.isSafe);
+console.log("Confidence:", result.confidence);
+console.log("Violations found:", result.violations);
+
+// Example 2: Integration with your app
+async function moderateUserComment(comment: string) {
+  const check = checkPolicy(comment);
+  
+  if (!check.isSafe) {
+    console.warn(\`Content violates \${POLICY_CONFIG.name} policy\`);
+    // Take action: block, quarantine, or flag for review
+    return { allowed: false, reason: check.violations[0] };
+  }
+  
+  return { allowed: true };
+}
+
+// Example 3: Batch checking
+const comments = [
+  "User comment 1",
+  "User comment 2",
+  "User comment 3",
+];
+
+comments.forEach(comment => {
+  const result = checkPolicy(comment);
+  console.log(\`\${comment}: \${result.isSafe ? "SAFE" : "BLOCKED"}\`);
+});
+*/
+
+export type { PolicyCheckResult, PolicyConfig };
+`;
+
+    const filename = `${policy.name.toLowerCase().replace(/\\s+/g, '-')}-policy.ts`;
+
+    return {
+      code: sdkCode,
+      language: 'typescript',
+      filename,
+    };
   }
 
   // LLM Configs

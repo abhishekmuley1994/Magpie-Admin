@@ -95,6 +95,18 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    generateSdk: {
+      method: 'GET' as const,
+      path: '/api/policies/:id/sdk',
+      responses: {
+        200: z.object({
+          code: z.string(),
+          language: z.string(),
+          filename: z.string(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
   },
 
   // LLM Configs

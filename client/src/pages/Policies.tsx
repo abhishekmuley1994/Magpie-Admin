@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Plus, Trash2, Edit2, Shield, Search, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Edit2, Shield, Search, ChevronRight, Download, Copy } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
-import { usePolicies, useCreatePolicy, useDeletePolicy, useUpdatePolicy } from "@/hooks/use-policies";
+import { usePolicies, useCreatePolicy, useDeletePolicy, useUpdatePolicy, useGenerateSdk } from "@/hooks/use-policies";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ export default function Policies() {
   const deleteMutation = useDeletePolicy();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<Policy | null>(null);
+  const [sdkPolicyId, setSdkPolicyId] = useState<number | null>(null);
 
   const filteredPolicies = policies?.filter(p => 
     p.name.toLowerCase().includes(search.toLowerCase()) || 
@@ -112,6 +113,14 @@ export default function Policies() {
                     <Button 
                       variant="ghost" 
                       size="icon"
+                      onClick={() => setSdkPolicyId(policy.id)}
+                      data-testid={`button-generate-sdk-${policy.id}`}
+                    >
+                      <Download className="w-4 h-4 text-muted-foreground" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
                       onClick={() => setEditingPolicy(policy)}
                     >
                       <Edit2 className="w-4 h-4 text-muted-foreground" />
@@ -142,8 +151,97 @@ export default function Policies() {
           }}
           policy={editingPolicy}
         />
+
+        {/* SDK Generation Dialog */}
+        <SDKModal 
+          policyId={sdkPolicyId}
+          onOpenChange={(open) => !open && setSdkPolicyId(null)}
+        />
       </main>
     </div>
+  );
+}
+
+function SDKModal({ policyId, onOpenChange }: { policyId: number | null; onOpenChange: (o: boolean) => void }) {
+  const { data: sdk } = useGenerateSdk(policyId || 0);
+  const { toast } = useToast();
+
+  const handleCopyToClipboard = () => {
+    if (sdk?.code) {
+      navigator.clipboard.writeText(sdk.code);
+      toast({ title: "Copied!", description: "SDK code copied to clipboard." });
+    }
+  };
+
+  const handleDownload = () => {
+    if (sdk?.code && sdk?.filename) {
+      const element = document.createElement("a");
+      const file = new Blob([sdk.code], { type: "text/plain" });
+      element.href = URL.createObjectURL(file);
+      element.download = sdk.filename;
+      document.body.appendChild(element);
+      element.click();
+      document.body.removeChild(element);
+      toast({ title: "Downloaded!", description: `Saved as ${sdk.filename}` });
+    }
+  };
+
+  return (
+    <Dialog open={!!policyId} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Policy SDK</DialogTitle>
+        </DialogHeader>
+
+        {sdk && (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Copy this code to integrate the policy into your application. The SDK includes example usage and helper functions.
+            </p>
+
+            <div className="bg-muted rounded-lg border border-border overflow-hidden">
+              <div className="flex items-center justify-between p-3 border-b border-border bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-muted-foreground">{sdk.filename}</span>
+                  <span className="text-xs px-2 py-0.5 bg-muted rounded font-mono">{sdk.language}</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm" 
+                    variant="ghost"
+                    onClick={handleCopyToClipboard}
+                    data-testid="button-copy-sdk"
+                  >
+                    <Copy className="w-4 h-4 mr-1" /> Copy
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="ghost"
+                    onClick={handleDownload}
+                    data-testid="button-download-sdk"
+                  >
+                    <Download className="w-4 h-4 mr-1" /> Download
+                  </Button>
+                </div>
+              </div>
+              <pre className="p-4 text-xs overflow-x-auto font-mono text-muted-foreground max-h-96 overflow-y-auto">
+                <code>{sdk.code}</code>
+              </pre>
+            </div>
+
+            <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-900 space-y-2">
+              <p className="text-sm font-medium text-blue-900 dark:text-blue-100">Integration Tips</p>
+              <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1 ml-4 list-disc">
+                <li>Save the file in your project and import the functions</li>
+                <li>Update the API endpoint to point to your AI Judge backend</li>
+                <li>Replace placeholder logic with actual ML model calls</li>
+                <li>Add error handling for network requests</li>
+              </ul>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
