@@ -406,41 +406,85 @@ function PolicyFormDialog({ open, onOpenChange, policy }: { open: boolean, onOpe
 
 function TemplateSelector({ onSelectTemplate }: { onSelectTemplate: (template: PolicyTemplate) => void }) {
   const grouped = groupTemplatesByCategory(POLICY_TEMPLATES);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   
   return (
     <div className="space-y-6 my-4">
-      <p className="text-sm text-muted-foreground">Select a template to get started, or create a custom policy</p>
+      <p className="text-sm text-muted-foreground">Select a template to get started. All sub-options are enabled by default.</p>
       
       {Array.from(grouped.entries()).map(([group, templates]) => (
         <div key={group}>
           <h3 className="text-sm font-semibold text-foreground mb-3 px-1">{group}</h3>
           <div className="space-y-2">
             {templates.map((template) => (
-              <Card
-                key={template.id}
-                className="p-4 hover:bg-muted/60 cursor-pointer transition-colors border border-border hover:border-primary/50"
-                onClick={() => onSelectTemplate(template)}
-                data-testid={`button-template-${template.id}`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-medium text-foreground">{template.title}</h4>
-                      <span className={cn(
-                        "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border whitespace-nowrap",
-                        template.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-900" :
-                        template.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-900" :
-                        template.severity === 'medium' ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-900" :
-                        "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-900"
-                      )}>
-                        {template.severity}
-                      </span>
+              <div key={template.id}>
+                <Card
+                  className="p-4 hover:bg-muted/60 cursor-pointer transition-colors border border-border hover:border-primary/50"
+                  onClick={() => {
+                    if (template.options?.length) {
+                      setExpandedId(expandedId === template.id ? null : template.id);
+                    } else {
+                      onSelectTemplate(template);
+                    }
+                  }}
+                  data-testid={`button-template-${template.id}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="font-medium text-foreground">{template.title}</h4>
+                        <span className={cn(
+                          "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border whitespace-nowrap",
+                          template.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-900" :
+                          template.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-900" :
+                          template.severity === 'medium' ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-900" :
+                          "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-900"
+                        )}>
+                          {template.severity}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{template.description}</p>
+                      {template.options && (
+                        <p className="text-xs text-muted-foreground mt-2">{template.options.length} detection options enabled</p>
+                      )}
                     </div>
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
+                    <ChevronRight className={cn(
+                      "w-5 h-5 text-muted-foreground flex-shrink-0 ml-2 transition-transform",
+                      expandedId === template.id && "rotate-90"
+                    )} />
                   </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground flex-shrink-0 ml-2" />
-                </div>
-              </Card>
+                </Card>
+
+                {expandedId === template.id && template.options && (
+                  <div className="mt-2 ml-4 p-4 bg-muted/30 rounded-lg border border-border/50 space-y-3">
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Detection Options</p>
+                    {template.options.map((option) => (
+                      <div key={option.id} className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          id={option.id}
+                          defaultChecked={option.checked}
+                          className="h-4 w-4 rounded border-input cursor-pointer"
+                          data-testid={`checkbox-option-${option.id}`}
+                        />
+                        <label
+                          htmlFor={option.id}
+                          className="text-sm cursor-pointer font-medium text-foreground"
+                        >
+                          {option.label}
+                        </label>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => onSelectTemplate(template)}
+                      className="mt-4 w-full px-3 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+                      data-testid={`button-confirm-template-${template.id}`}
+                    >
+                      Use This Policy
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </div>
