@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2, Edit2, Shield, Search } from "lucide-react";
+import { Plus, Trash2, Edit2, Shield, Search, ChevronRight } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
 import { usePolicies, useCreatePolicy, useDeletePolicy, useUpdatePolicy } from "@/hooks/use-policies";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,6 +11,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { insertPolicySchema, type Policy } from "@shared/schema";
 import { cn } from "@/lib/utils";
+import { POLICY_TEMPLATES, groupTemplatesByCategory, type PolicyTemplate } from "@shared/policy-templates";
+import { Card } from "@/components/ui/card";
 
 // Form schema based on insertPolicySchema but with required fields explicitly handled
 const formSchema = insertPolicySchema.extend({
@@ -149,6 +151,8 @@ function PolicyFormDialog({ open, onOpenChange, policy }: { open: boolean, onOpe
   const createMutation = useCreatePolicy();
   const updateMutation = useUpdatePolicy();
   const { toast } = useToast();
+  const [selectedTemplate, setSelectedTemplate] = useState<PolicyTemplate | null>(null);
+  const [showTemplates, setShowTemplates] = useState(!policy); // Show templates only on create, not edit
 
   const form = useForm<PolicyFormData>({
     resolver: zodResolver(formSchema),
@@ -168,6 +172,19 @@ function PolicyFormDialog({ open, onOpenChange, policy }: { open: boolean, onOpe
       isEnabled: true,
     }
   });
+
+  const applyTemplate = (template: PolicyTemplate) => {
+    setSelectedTemplate(template);
+    form.reset({
+      name: template.title,
+      description: template.description,
+      category: template.category,
+      severity: template.severity,
+      rules: template.rules,
+      isEnabled: true,
+    });
+    setShowTemplates(false);
+  };
 
   // Reset form when policy changes (switching between create/edit)
   if (policy && form.getValues("name") !== policy.name) {
@@ -202,11 +219,40 @@ function PolicyFormDialog({ open, onOpenChange, policy }: { open: boolean, onOpe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{policy ? "Edit Policy" : "Create New Policy"}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
+
+        {!policy && showTemplates && !selectedTemplate && (
+          <TemplateSelector onSelectTemplate={applyTemplate} />
+        )}
+
+        {(!showTemplates || policy || selectedTemplate) && (
+          <>
+            {selectedTemplate && !policy && (
+              <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-900 text-sm">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium text-blue-900 dark:text-blue-100">Template: {selectedTemplate.title}</p>
+                    <p className="text-blue-700 dark:text-blue-300 mt-1">{selectedTemplate.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplate(null);
+                      setShowTemplates(true);
+                      form.reset();
+                    }}
+                    className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 text-sm font-medium"
+                  >
+                    Change
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
           <div className="space-y-2">
             <label className="text-sm font-medium">Policy Name</label>
             <Input {...form.register("name")} placeholder="e.g. Hate Speech Detection" />
@@ -246,14 +292,61 @@ function PolicyFormDialog({ open, onOpenChange, policy }: { open: boolean, onOpe
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-              {createMutation.isPending || updateMutation.isPending ? "Saving..." : "Save Policy"}
-            </Button>
-          </div>
-        </form>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                  {createMutation.isPending || updateMutation.isPending ? "Saving..." : "Save Policy"}
+                </Button>
+              </div>
+            </form>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TemplateSelector({ onSelectTemplate }: { onSelectTemplate: (template: PolicyTemplate) => void }) {
+  const grouped = groupTemplatesByCategory(POLICY_TEMPLATES);
+  
+  return (
+    <div className="space-y-6 my-4">
+      <p className="text-sm text-muted-foreground">Select a template to get started, or create a custom policy</p>
+      
+      {Array.from(grouped.entries()).map(([group, templates]) => (
+        <div key={group}>
+          <h3 className="text-sm font-semibold text-foreground mb-3 px-1">{group}</h3>
+          <div className="space-y-2">
+            {templates.map((template) => (
+              <Card
+                key={template.id}
+                className="p-4 hover:bg-muted/60 cursor-pointer transition-colors border border-border hover:border-primary/50"
+                onClick={() => onSelectTemplate(template)}
+                data-testid={`button-template-${template.id}`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-medium text-foreground">{template.title}</h4>
+                      <span className={cn(
+                        "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border whitespace-nowrap",
+                        template.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-900" :
+                        template.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-900" :
+                        template.severity === 'medium' ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-900" :
+                        "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-900"
+                      )}>
+                        {template.severity}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{template.description}</p>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground flex-shrink-0 ml-2" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
