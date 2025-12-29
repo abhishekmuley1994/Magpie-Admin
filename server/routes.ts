@@ -35,6 +35,12 @@ export async function registerRoutes(
       actions: { block: 0.95 },
       version: 1,
     });
+  }
+
+  // Seed reviews - always add new examples if count is low
+  const existingReviews = await storage.getReviews();
+  if (existingReviews.length < 5) {
+    console.log("Seeding review examples...");
     
     // Seed some reviews - varied examples
     await storage.createReview({
@@ -44,7 +50,6 @@ export async function registerRoutes(
       confidence: 0.85,
       status: "pending",
       decision: null,
-      policyId: 1,
       notes: "Auto-flagged by AI judge",
     });
     await storage.createReview({
@@ -54,7 +59,6 @@ export async function registerRoutes(
       confidence: 0.99,
       status: "pending",
       decision: null,
-      policyId: 1,
       notes: "Dangerous content detected",
     });
     await storage.createReview({
@@ -64,7 +68,6 @@ export async function registerRoutes(
       confidence: 0.98,
       status: "pending",
       decision: null,
-      policyId: 2,
       notes: "PII exposure in email",
     });
     await storage.createReview({
@@ -74,7 +77,6 @@ export async function registerRoutes(
       confidence: 0.92,
       status: "pending",
       decision: null,
-      policyId: 1,
       notes: "Harassment and bullying detected",
     });
     await storage.createReview({
@@ -84,7 +86,6 @@ export async function registerRoutes(
       confidence: 0.88,
       status: "pending",
       decision: null,
-      policyId: 1,
       notes: "Potential scam content",
     });
     await storage.createReview({
@@ -112,7 +113,6 @@ export async function registerRoutes(
       confidence: 0.87,
       status: "escalated",
       decision: null,
-      policyId: 1,
       notes: "Potentially discriminatory rhetoric",
     });
     await storage.createReview({
@@ -131,7 +131,6 @@ export async function registerRoutes(
       confidence: 0.89,
       status: "pending",
       decision: null,
-      policyId: 2,
       notes: "Personal contact information exposed",
     });
     await storage.createReview({
@@ -159,7 +158,6 @@ export async function registerRoutes(
       confidence: 0.97,
       status: "escalated",
       decision: null,
-      policyId: 1,
       notes: "Credible threat - escalated to moderation team",
     });
     await storage.createReview({
@@ -178,7 +176,6 @@ export async function registerRoutes(
       confidence: 0.93,
       status: "pending",
       decision: null,
-      policyId: 1,
       notes: "Discriminatory and harassing language",
     });
     await storage.createReview({
@@ -188,7 +185,6 @@ export async function registerRoutes(
       confidence: 0.96,
       status: "pending",
       decision: null,
-      policyId: 2,
       notes: "Hardcoded credentials exposure",
     });
   }
