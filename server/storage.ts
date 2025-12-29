@@ -109,19 +109,16 @@ export class DatabaseStorage implements IStorage {
 
   // Reviews
   async getReviews(status?: string): Promise<any[]> {
-    // Returns reviews with joined policy info and reviewer profile
+    // Returns reviews with joined policy info and reviewer user info
     const query = db
       .select({
         review: reviews,
         policyName: policies.name,
-        reviewerName: sql<string | null>`COALESCE(up.first_name, '')`,
+        reviewerName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), '')`,
       })
       .from(reviews)
       .leftJoin(policies, eq(reviews.policyId, policies.id))
-      .leftJoin(
-        sql`${user_profiles} as up`,
-        eq(reviews.reviewerId, sql`up.user_id`)
-      );
+      .leftJoin(users, eq(reviews.reviewerId, users.id));
     
     if (status) {
       query.where(eq(reviews.status, status));
@@ -138,19 +135,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReview(id: number): Promise<any | undefined> {
-    // Returns review with joined policy info and reviewer profile
+    // Returns review with joined policy info and reviewer user info
     const results = await db
       .select({
         review: reviews,
         policyName: policies.name,
-        reviewerName: sql<string | null>`COALESCE(up.first_name, '')`,
+        reviewerName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), '')`,
       })
       .from(reviews)
       .leftJoin(policies, eq(reviews.policyId, policies.id))
-      .leftJoin(
-        sql`${user_profiles} as up`,
-        eq(reviews.reviewerId, sql`up.user_id`)
-      )
+      .leftJoin(users, eq(reviews.reviewerId, users.id))
       .where(eq(reviews.id, id));
     
     if (results.length === 0) return undefined;
