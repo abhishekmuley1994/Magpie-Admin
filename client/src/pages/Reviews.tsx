@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { useReviews, useDecideReview } from "@/hooks/use-reviews";
-import { BadgeCheck, Ban, HelpCircle, CheckCircle, Clock, Shield } from "lucide-react";
+import { BadgeCheck, Ban, HelpCircle, CheckCircle, Clock, Shield, User, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
@@ -57,6 +57,7 @@ export default function Reviews() {
                   <thead className="border-b border-border bg-muted/30">
                     <tr>
                       <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Content</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Type</th>
                       <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Source</th>
                       <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Policy</th>
                       <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Severity</th>
@@ -73,6 +74,21 @@ export default function Reviews() {
                         <td className="px-4 py-3">
                           <div className="max-w-xs">
                             <p className="text-xs font-mono text-muted-foreground line-clamp-2">"{review.content.substring(0, 60)}..."</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            {review.violationType === 'ai_response' ? (
+                              <>
+                                <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                <span className="text-xs font-medium text-amber-700 dark:text-amber-300">AI Response</span>
+                              </>
+                            ) : (
+                              <>
+                                <User className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                                <span className="text-xs font-medium text-blue-700 dark:text-blue-300">User Input</span>
+                              </>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -218,6 +234,22 @@ function DecisionModal({ review, open, onOpenChange }: { review: any | null, ope
             <div>
               <h4 className="text-xs font-bold text-muted-foreground uppercase mb-3">Review Details</h4>
               <div className="space-y-2 text-sm">
+                <div className="flex justify-between pb-2 border-b border-border">
+                  <span>Violation Type:</span>
+                  <span className="font-medium flex items-center gap-1">
+                    {review.violationType === 'ai_response' ? (
+                      <>
+                        <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                        <span className="text-amber-700 dark:text-amber-300">AI Response</span>
+                      </>
+                    ) : (
+                      <>
+                        <User className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                        <span className="text-blue-700 dark:text-blue-300">User Input</span>
+                      </>
+                    )}
+                  </span>
+                </div>
                 <div className="flex justify-between pb-2 border-b border-border">
                   <span>Status:</span>
                   <span className="font-medium capitalize">{review.status}</span>

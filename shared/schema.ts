@@ -54,6 +54,7 @@ export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   content: text("content").notNull(),
   source: text("source"), // Where it came from
+  violationType: text("violation_type", { enum: ['user_input', 'ai_response'] }).default('user_input'), // Whether user or AI generated the violation
   policyId: integer("policy_id").references(() => policies.id),
   severity: text("severity"), // Detected severity
   confidence: real("confidence"), // AI Judge confidence 0.0-1.0

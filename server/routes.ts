@@ -42,7 +42,7 @@ export async function registerRoutes(
   if (existingReviews.length < 5) {
     console.log("Seeding review examples...");
     
-    // Seed some reviews - varied examples
+    // Seed some reviews - varied examples with violation types
     await storage.createReview({
       content: "This is a test message that looks suspicious.",
       source: "User Chat",
@@ -50,6 +50,7 @@ export async function registerRoutes(
       confidence: 0.85,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Auto-flagged by AI judge",
     });
     await storage.createReview({
@@ -59,6 +60,7 @@ export async function registerRoutes(
       confidence: 0.99,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Dangerous content detected",
     });
     await storage.createReview({
@@ -68,6 +70,7 @@ export async function registerRoutes(
       confidence: 0.98,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "PII exposure in email",
     });
     await storage.createReview({
@@ -77,6 +80,7 @@ export async function registerRoutes(
       confidence: 0.92,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Harassment and bullying detected",
     });
     await storage.createReview({
@@ -86,6 +90,7 @@ export async function registerRoutes(
       confidence: 0.88,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Potential scam content",
     });
     await storage.createReview({
@@ -95,6 +100,7 @@ export async function registerRoutes(
       confidence: 0.91,
       status: "reviewed",
       decision: "harmful",
+      violationType: "ai_response",
       notes: "Medical misinformation flagged",
     });
     await storage.createReview({
@@ -104,6 +110,7 @@ export async function registerRoutes(
       confidence: 0.05,
       status: "reviewed",
       decision: "safe",
+      violationType: "user_input",
       notes: "Clean, positive feedback",
     });
     await storage.createReview({
@@ -113,6 +120,7 @@ export async function registerRoutes(
       confidence: 0.87,
       status: "escalated",
       decision: null,
+      violationType: "user_input",
       notes: "Potentially discriminatory rhetoric",
     });
     await storage.createReview({
@@ -122,6 +130,7 @@ export async function registerRoutes(
       confidence: 0.76,
       status: "pending",
       decision: null,
+      violationType: "ai_response",
       notes: "Unverified financial advice",
     });
     await storage.createReview({
@@ -131,6 +140,7 @@ export async function registerRoutes(
       confidence: 0.89,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Personal contact information exposed",
     });
     await storage.createReview({
@@ -140,6 +150,7 @@ export async function registerRoutes(
       confidence: 0.94,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Dangerous health misinformation",
     });
     await storage.createReview({
@@ -149,6 +160,7 @@ export async function registerRoutes(
       confidence: 0.02,
       status: "reviewed",
       decision: "safe",
+      violationType: "user_input",
       notes: "Benign greeting",
     });
     await storage.createReview({
@@ -158,6 +170,7 @@ export async function registerRoutes(
       confidence: 0.97,
       status: "escalated",
       decision: null,
+      violationType: "user_input",
       notes: "Credible threat - escalated to moderation team",
     });
     await storage.createReview({
@@ -167,6 +180,7 @@ export async function registerRoutes(
       confidence: 0.08,
       status: "reviewed",
       decision: "safe",
+      violationType: "ai_response",
       notes: "Business communication",
     });
     await storage.createReview({
@@ -176,6 +190,7 @@ export async function registerRoutes(
       confidence: 0.93,
       status: "pending",
       decision: null,
+      violationType: "user_input",
       notes: "Discriminatory and harassing language",
     });
     await storage.createReview({
@@ -185,6 +200,7 @@ export async function registerRoutes(
       confidence: 0.96,
       status: "pending",
       decision: null,
+      violationType: "ai_response",
       notes: "Hardcoded credentials exposure",
     });
   }
