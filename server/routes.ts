@@ -207,6 +207,12 @@ export async function registerRoutes(
 
   // === API ROUTES ===
 
+  // Audit Logs
+  app.get(api.auditLogs.list.path, isAuthenticated, async (req, res) => {
+    const logs = await storage.getAuditLogs();
+    res.json(logs);
+  });
+
   // Profiles
   app.get(api.profiles.me.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

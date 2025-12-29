@@ -127,6 +127,10 @@ export type ReviewDecision = {
   notes?: string;
 };
 
+// Audit Logs
+export type AuditLog = typeof audit_logs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
 // Analytics / Dashboard types
 export type DashboardStats = {
   totalEvaluations: number;

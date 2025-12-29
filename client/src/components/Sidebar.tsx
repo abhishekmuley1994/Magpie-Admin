@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, ShieldAlert, ListChecks, Users, Settings, LogOut, Code } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, ListChecks, Users, Settings, LogOut, Code, History } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyProfile } from "@/hooks/use-profiles";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ const items = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/policies", label: "Policies", icon: ShieldAlert },
   { href: "/reviews", label: "Review Queue", icon: ListChecks },
+  { href: "/audit-logs", label: "Audit Logs", icon: History },
   { href: "/team", label: "Team", icon: Users },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

@@ -36,6 +36,10 @@ export interface IStorage {
   createReview(review: InsertReview): Promise<Review>;
   updateReviewDecision(id: number, decision: ReviewDecision, reviewerId: string): Promise<Review>;
 
+  // Audit Logs
+  getAuditLogs(): Promise<any[]>;
+  createAuditLog(log: any): Promise<any>;
+
   // Analytics
   getDashboardStats(): Promise<DashboardStats>;
   getViolationTrends(): Promise<ViolationTrend[]>;
@@ -325,6 +329,16 @@ export type { PolicyCheckResult, PolicyConfig };
       { date: '2025-01-04', count: 15, category: 'harmful' },
       { date: '2025-01-05', count: 22, category: 'harmful' },
     ];
+  }
+
+  // Audit Logs
+  async getAuditLogs(): Promise<any[]> {
+    return await db.select().from(audit_logs).orderBy(desc(audit_logs.createdAt));
+  }
+
+  async createAuditLog(log: any): Promise<any> {
+    const [newLog] = await db.insert(audit_logs).values(log).returning();
+    return newLog;
   }
 }
 

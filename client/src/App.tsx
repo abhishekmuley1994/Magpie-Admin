@@ -10,6 +10,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Policies from "@/pages/Policies";
 import Reviews from "@/pages/Reviews";
+import AuditLogs from "@/pages/AuditLogs";
 import Team from "@/pages/Team";
 import Settings from "@/pages/Settings";
 
@@ -39,6 +40,9 @@ function Router() {
       </Route>
       <Route path="/reviews">
         {() => <ProtectedRoute component={Reviews} />}
+      </Route>
+      <Route path="/audit-logs">
+        {() => <ProtectedRoute component={AuditLogs} />}
       </Route>
       <Route path="/team">
         {() => <ProtectedRoute component={Team} />}

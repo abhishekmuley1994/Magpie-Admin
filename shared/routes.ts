@@ -24,6 +24,24 @@ export const errorSchemas = {
 // API CONTRACT
 // ============================================
 export const api = {
+  // Audit Logs
+  auditLogs: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/audit-logs',
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          userId: z.string(),
+          action: z.string(),
+          details: z.any().optional(),
+          ipAddress: z.string().optional(),
+          createdAt: z.date(),
+        })),
+      },
+    },
+  },
+
   // Profiles (User Management)
   profiles: {
     me: {
