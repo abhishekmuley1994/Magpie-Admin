@@ -205,6 +205,48 @@ export async function registerRoutes(
     });
   }
 
+  // Seed audit logs
+  const existingLogs = await storage.getAuditLogs();
+  if (existingLogs.length === 0) {
+    console.log("Seeding audit logs...");
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "login",
+      details: { method: "oauth", provider: "replit" },
+      ipAddress: "192.168.1.1",
+    });
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "create_policy",
+      details: { policyName: "No Hate Speech", category: "harmful", severity: "high" },
+      ipAddress: "192.168.1.1",
+    });
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "review_decision",
+      details: { reviewId: 1, decision: "harmful", content: "Dangerous content" },
+      ipAddress: "192.168.1.1",
+    });
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "policy_export",
+      details: { policyId: 1, policyName: "No Hate Speech", format: "typescript" },
+      ipAddress: "192.168.1.1",
+    });
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "update_policy",
+      details: { policyId: 2, changes: { severity: "critical" }, previousSeverity: "high" },
+      ipAddress: "192.168.1.1",
+    });
+    await storage.createAuditLog({
+      userId: "39919426",
+      action: "settings_change",
+      details: { setting: "notifications_enabled", oldValue: false, newValue: true },
+      ipAddress: "192.168.1.1",
+    });
+  }
+
   // === API ROUTES ===
 
   // Audit Logs
