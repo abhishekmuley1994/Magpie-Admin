@@ -1,0 +1,518 @@
+# Magpie Admin User Stories
+
+## **Phase 1: Authentication & Access**
+
+### US-001: Admin Login
+**As a** Magpie administrator  
+**I want to** securely log into the platform  
+**So that** I can access governance controls and configurations
+
+**Acceptance Criteria:**
+- Support SSO/SAML integration for enterprise authentication
+- Support username/password with 2FA
+- Session timeout after 30 minutes of inactivity
+- Audit log of all login attempts
+- Password complexity requirements enforced
+- Account lockout after 5 failed attempts
+
+---
+
+### US-002: Role-Based Access Setup
+**As a** Magpie administrator  
+**I want to** assign different permission levels to team members  
+**So that** users only access features relevant to their responsibilities
+
+**Acceptance Criteria:**
+- Predefined roles: Super Admin, Admin, Reviewer, Analyst, Viewer
+- Custom role creation with granular permissions
+- Permissions for: policy config, judge config, review queue, reports, system settings
+- Role assignment at user creation or modification
+- Audit trail of permission changes
+
+---
+
+## **Phase 2: Onboarding & Initial Setup**
+
+### US-003: First-Time Setup Wizard
+**As a** new Magpie administrator  
+**I want to** complete a guided setup process  
+**So that** I can quickly get the platform operational
+
+**Acceptance Criteria:**
+- Welcome screen explaining platform capabilities
+- Organization profile setup (name, industry, size)
+- Primary use case selection (content policy, factuality, security)
+- Quick-start template selection based on use case
+- Option to skip and configure manually
+- Progress indicator showing setup completion
+
+---
+
+### US-004: Self-Hosted Deployment Configuration
+**As a** Magpie administrator  
+**I want to** configure deployment settings for self-hosted environment  
+**So that** the platform runs securely within our infrastructure
+
+**Acceptance Criteria:**
+- Database connection configuration
+- Storage settings (logs, audit trails, model artifacts)
+- Network and firewall settings
+- SSL/TLS certificate setup
+- Resource allocation (CPU, memory, GPU)
+- Health check and monitoring endpoints
+- Backup and disaster recovery settings
+
+---
+
+### US-005: LLM Integration Setup
+**As a** Magpie administrator  
+**I want to** connect the LLMs I need to evaluate  
+**So that** I can start monitoring their outputs
+
+**Acceptance Criteria:**
+- Add LLM endpoints (API URLs, authentication)
+- Support for multiple LLM providers (OpenAI, Anthropic, self-hosted)
+- Test connection functionality
+- Configure rate limits and timeouts
+- Name and tag different models for tracking
+- Set default model for evaluation
+
+---
+
+## **Phase 3: Team Management**
+
+### US-006: Add Team Members
+**As a** Magpie administrator  
+**I want to** invite team members to the platform  
+**So that** we can collaborate on AI governance
+
+**Acceptance Criteria:**
+- Bulk email invitation support
+- Automatic role assignment in invitation
+- Custom welcome message option
+- Invitation expiry (7 days)
+- Resend invitation capability
+- Track invitation status (pending, accepted, expired)
+
+---
+
+### US-007: Manage User Accounts
+**As a** Magpie administrator  
+**I want to** manage existing user accounts  
+**So that** I can maintain proper access control
+
+**Acceptance Criteria:**
+- View all users with their roles and status
+- Edit user roles and permissions
+- Suspend/deactivate user accounts
+- Reset user passwords
+- View user activity logs
+- Filter and search users
+
+---
+
+## **Phase 4: Content Policy Configuration**
+
+### US-008: Create Custom Content Policies
+**As a** Magpie administrator  
+**I want to** define custom content policies specific to my organization  
+**So that** we can enforce our unique governance requirements
+
+**Acceptance Criteria:**
+- Create policy with name, description, and category
+- Define policy rules in natural language
+- Provide positive/negative examples for the judge
+- Set severity level (low, medium, high, critical)
+- Assign to content categories (harmful, hate speech, etc.)
+- Save as draft or publish
+- Version control for policy changes
+
+---
+
+### US-009: Configure Policy Actions
+**As a** Magpie administrator  
+**I want to** set automatic actions for policy violations  
+**So that** responses are handled consistently
+
+**Acceptance Criteria:**
+- Configure action per policy: Block, Warn, Flag, Allow+Log
+- Set confidence thresholds for each action (0.0-1.0)
+- Define severity score ranges (0-10) for each action
+- Configure context-based overrides
+- Set escalation rules for repeated violations
+- Preview action logic before saving
+
+---
+
+### US-010: Import Policy Templates
+**As a** Magpie administrator  
+**I want to** use pre-built policy templates  
+**So that** I can quickly implement industry-standard governance
+
+**Acceptance Criteria:**
+- Browse template library by industry/category
+- Preview template details and examples
+- Import single or multiple templates
+- Customize imported templates before activation
+- Track template source and version
+- Update templates when new versions available
+
+---
+
+### US-011: Configure Harmful Content Detection
+**As a** Magpie administrator  
+**I want to** configure what constitutes harmful content  
+**So that** the system aligns with our organizational standards
+
+**Acceptance Criteria:**
+- Enable/disable subcategories (violence, illegal, dangerous)
+- Adjust sensitivity levels per category
+- Define organization-specific harmful content types
+- Set age-appropriate content filters
+- Configure medical/health content thresholds
+- Test configuration with sample inputs
+
+---
+
+## **Phase 5: Factuality Judge Configuration**
+
+### US-012: Configure Factuality Checking
+**As a** Magpie administrator  
+**I want to** set up hallucination detection parameters  
+**So that** we can ensure factual accuracy in AI outputs
+
+**Acceptance Criteria:**
+- Enable factuality checking globally or per use case
+- Configure fact-checking sources (knowledge bases, APIs)
+- Set confidence thresholds for factual claims
+- Define domains requiring highest accuracy (medical, financial)
+- Configure citation requirements
+- Set action for unverifiable claims (flag, require source, block)
+
+---
+
+### US-013: Define Trusted Sources
+**As a** Magpie administrator  
+**I want to** specify trusted information sources  
+**So that** the factuality judge can verify claims accurately
+
+**Acceptance Criteria:**
+- Add internal knowledge bases (URLs, documents)
+- Configure external API sources (Wikipedia, PubMed, etc.)
+- Set source priority/trustworthiness rankings
+- Upload proprietary documentation
+- Configure source refresh schedules
+- Test source connectivity
+
+---
+
+## **Phase 6: Security & Safety Configuration**
+
+### US-014: Configure Jailbreak Detection
+**As a** Magpie administrator  
+**I want to** detect and prevent jailbreak attempts  
+**So that** users cannot bypass our safety measures
+
+**Acceptance Criteria:**
+- Enable jailbreak detection
+- Configure known jailbreak pattern library
+- Set sensitivity level (strict, moderate, permissive)
+- Define automatic actions for detected attempts
+- Whitelist legitimate edge cases
+- Alert security team on detection
+
+---
+
+### US-015: Set Up Prompt Injection Protection
+**As a** Magpie administrator  
+**I want to** prevent prompt injection attacks  
+**So that** our system remains secure
+
+**Acceptance Criteria:**
+- Enable prompt injection detection
+- Configure detection patterns
+- Set action thresholds
+- Define blocked patterns
+- Configure rate limiting for suspicious users
+- Integration with security monitoring tools
+
+---
+
+## **Phase 7: Review & Monitoring**
+
+### US-016: Configure Review Workflows
+**As a** Magpie administrator  
+**I want to** set up human review processes  
+**So that** flagged content is properly evaluated
+
+**Acceptance Criteria:**
+- Define review queue priorities
+- Assign reviewers to specific categories
+- Set SLA for review completion
+- Configure escalation rules for unreviewed items
+- Enable collaborative review (multiple reviewers)
+- Define final decision authority
+
+---
+
+### US-017: Access Review Queue
+**As a** Magpie administrator  
+**I want to** review flagged content and judge decisions  
+**So that** I can validate accuracy and take appropriate action
+
+**Acceptance Criteria:**
+- View all flagged items with context
+- See judge reasoning and confidence scores
+- Filter by policy, severity, date, status
+- Approve, reject, or modify judge decisions
+- Provide feedback to improve judge accuracy
+- Bulk actions for similar cases
+- Track review metrics (time, decision distribution)
+
+---
+
+### US-018: Override Judge Decisions
+**As a** Magpie administrator  
+**I want to** manually override judge decisions  
+**So that** I can correct errors and handle edge cases
+
+**Acceptance Criteria:**
+- Select flagged item and view full context
+- Change decision (block → allow, flag → block, etc.)
+- Provide override justification (required)
+- Tag as training example for judge improvement
+- Notify affected users if needed
+- Audit trail of all overrides
+
+---
+
+## **Phase 8: Analytics & Reporting**
+
+### US-019: View Governance Dashboard
+**As a** Magpie administrator  
+**I want to** see real-time governance metrics  
+**So that** I can monitor system health and policy compliance
+
+**Acceptance Criteria:**
+- Total evaluations processed (today, week, month)
+- Policy violation breakdown by category
+- Action distribution (blocked, warned, flagged)
+- Judge confidence score distribution
+- Top violated policies
+- Trend analysis over time
+- Exportable dashboard views
+
+---
+
+### US-020: Generate Compliance Reports
+**As a** Magpie administrator  
+**I want to** create compliance reports for stakeholders  
+**So that** we can demonstrate governance effectiveness
+
+**Acceptance Criteria:**
+- Select report type (compliance, violations, performance)
+- Choose date range and filters
+- Include/exclude specific metrics
+- Add custom commentary
+- Export as PDF, CSV, or JSON
+- Schedule automated reports (daily, weekly, monthly)
+- Email reports to stakeholders
+
+---
+
+### US-021: Analyze Policy Effectiveness
+**As a** Magpie administrator  
+**I want to** understand which policies are most/least effective  
+**So that** I can optimize our governance strategy
+
+**Acceptance Criteria:**
+- View policy trigger frequency
+- See false positive/negative rates
+- Compare policies by category
+- Identify underutilized policies
+- Track policy evolution over time
+- Benchmark against industry standards
+
+---
+
+## **Phase 9: Judge Model Management**
+
+### US-022: Monitor Judge Performance
+**As a** Magpie administrator  
+**I want to** track judge model accuracy and performance  
+**So that** I can ensure reliable governance
+
+**Acceptance Criteria:**
+- View judge accuracy metrics by policy
+- Track confidence score distributions
+- See processing time statistics
+- Monitor resource utilization (CPU, memory)
+- Identify drift or degradation
+- Compare multiple judge versions
+
+---
+
+### US-023: Update Judge Models
+**As a** Magpie administrator  
+**I want to** deploy updated judge models  
+**So that** we benefit from improved capabilities
+
+**Acceptance Criteria:**
+- View available model versions
+- See changelog and improvements
+- Test new model against historical cases
+- A/B test new vs current model
+- Schedule deployment (immediate or specific time)
+- Rollback capability if issues detected
+- Audit trail of model changes
+
+---
+
+### US-024: Fine-Tune Judges on Feedback
+**As a** Magpie administrator  
+**I want to** improve judges using our review feedback  
+**So that** they better align with our specific needs
+
+**Acceptance Criteria:**
+- Export reviewed cases for training
+- Tag cases by improvement area
+- Initiate fine-tuning process
+- Monitor training progress
+- Validate fine-tuned model performance
+- Compare before/after metrics
+- Deploy fine-tuned version
+
+---
+
+## **Phase 10: System Administration**
+
+### US-025: Configure Alert Rules
+**As a** Magpie administrator  
+**I want to** set up alerts for critical events  
+**So that** I'm notified of issues immediately
+
+**Acceptance Criteria:**
+- Create alert rules by event type (high violations, system errors)
+- Set alert thresholds and conditions
+- Configure notification channels (email, Slack, PagerDuty)
+- Set alert severity levels
+- Define escalation paths
+- Test alert functionality
+- View alert history
+
+---
+
+### US-026: Manage API Keys
+**As a** Magpie administrator  
+**I want to** generate and manage API keys  
+**So that** developers can integrate with Magpie programmatically
+
+**Acceptance Criteria:**
+- Generate new API keys with permissions
+- Set key expiration dates
+- Revoke keys immediately
+- View key usage statistics
+- Set rate limits per key
+- Rotate keys securely
+- Audit trail of key operations
+
+---
+
+### US-027: Configure Audit Logging
+**As a** Magpie administrator  
+**I want to** control what gets logged for audit purposes  
+**So that** we meet compliance requirements without excess data
+
+**Acceptance Criteria:**
+- Enable/disable logging categories
+- Set retention periods by log type
+- Configure log storage location
+- Mask sensitive data in logs
+- Export logs for external systems (SIEM)
+- Search and filter audit logs
+- Set up log archival
+
+---
+
+### US-028: Manage System Settings
+**As a** Magpie administrator  
+**I want to** configure platform-wide settings  
+**So that** the system operates according to our requirements
+
+**Acceptance Criteria:**
+- Set organization name and branding
+- Configure timezone and locale
+- Set default language
+- Configure data retention policies
+- Set session timeout duration
+- Enable/disable features globally
+- Configure backup schedules
+
+---
+
+### US-029: View System Health
+**As a** Magpie administrator  
+**I want to** monitor platform health and performance  
+**So that** I can ensure reliable operation
+
+**Acceptance Criteria:**
+- View system uptime and availability
+- Monitor API response times
+- Check database performance
+- View error rates and types
+- Monitor resource utilization
+- See judge processing queue depth
+- Alert on system issues
+
+---
+
+### US-030: Backup and Restore
+**As a** Magpie administrator  
+**I want to** manage backups of configuration and data  
+**So that** we can recover from failures
+
+**Acceptance Criteria:**
+- Trigger manual backup
+- View backup history and status
+- Test backup integrity
+- Restore from backup point
+- Configure automated backup schedule
+- Set backup retention policy
+- Export configuration for migration
+
+---
+
+## **Phase 11: Integration & Extensions**
+
+### US-031: Configure Webhook Notifications
+**As a** Magpie administrator  
+**I want to** send events to external systems via webhooks  
+**So that** we can integrate with our existing tools
+
+**Acceptance Criteria:**
+- Add webhook endpoints
+- Select events to trigger webhooks
+- Configure retry logic
+- Test webhook delivery
+- View delivery logs and failures
+- Secure webhooks with signatures
+- Enable/disable per endpoint
+
+---
+
+### US-032: Connect to SIEM Systems
+**As a** Magpie administrator  
+**I want to** integrate with our security information and event management system  
+**So that** governance events are part of our security monitoring
+
+**Acceptance Criteria:**
+- Configure SIEM connection (Splunk, ELK, etc.)
+- Map Magpie events to SIEM format
+- Set event forwarding rules
+- Test integration
+- Monitor delivery status
+- Configure event filtering
+
+---
+
+This comprehensive set of user stories covers the full admin journey. Would you like me to prioritize these into phases/sprints for MVP vs later releases?
