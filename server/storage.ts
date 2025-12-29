@@ -108,16 +108,59 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Reviews
-  async getReviews(status?: string): Promise<Review[]> {
+  async getReviews(status?: string): Promise<any[]> {
+    // Returns reviews with joined policy info and reviewer profile
+    const query = db
+      .select({
+        review: reviews,
+        policyName: policies.name,
+        reviewerName: sql<string | null>`COALESCE(up.first_name, '')`,
+      })
+      .from(reviews)
+      .leftJoin(policies, eq(reviews.policyId, policies.id))
+      .leftJoin(
+        sql`${user_profiles} as up`,
+        eq(reviews.reviewerId, sql`up.user_id`)
+      );
+    
     if (status) {
-      return await db.select().from(reviews).where(eq(reviews.status, status)).orderBy(desc(reviews.createdAt));
+      query.where(eq(reviews.status, status));
     }
-    return await db.select().from(reviews).orderBy(desc(reviews.createdAt));
+    
+    const results = await query.orderBy(desc(reviews.createdAt));
+    
+    // Transform results to flatten structure
+    return results.map(r => ({
+      ...r.review,
+      policyName: r.policyName,
+      reviewerName: r.reviewerName,
+    }));
   }
 
-  async getReview(id: number): Promise<Review | undefined> {
-    const [review] = await db.select().from(reviews).where(eq(reviews.id, id));
-    return review;
+  async getReview(id: number): Promise<any | undefined> {
+    // Returns review with joined policy info and reviewer profile
+    const results = await db
+      .select({
+        review: reviews,
+        policyName: policies.name,
+        reviewerName: sql<string | null>`COALESCE(up.first_name, '')`,
+      })
+      .from(reviews)
+      .leftJoin(policies, eq(reviews.policyId, policies.id))
+      .leftJoin(
+        sql`${user_profiles} as up`,
+        eq(reviews.reviewerId, sql`up.user_id`)
+      )
+      .where(eq(reviews.id, id));
+    
+    if (results.length === 0) return undefined;
+    
+    const r = results[0];
+    return {
+      ...r.review,
+      policyName: r.policyName,
+      reviewerName: r.reviewerName,
+    };
   }
 
   async createReview(review: InsertReview): Promise<Review> {

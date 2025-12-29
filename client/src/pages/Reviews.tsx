@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { useReviews, useDecideReview } from "@/hooks/use-reviews";
-import { BadgeCheck, Ban, HelpCircle, CheckCircle, Clock } from "lucide-react";
+import { BadgeCheck, Ban, HelpCircle, CheckCircle, Clock, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
@@ -12,7 +12,7 @@ import { type Review } from "@shared/schema";
 export default function Reviews() {
   const [filter, setFilter] = useState<'pending' | 'reviewed' | 'escalated' | 'resolved'>('pending');
   const { data: reviews, isLoading } = useReviews(filter);
-  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
+  const [selectedReview, setSelectedReview] = useState<any | null>(null);
 
   return (
     <div className="flex min-h-screen bg-muted/30">
@@ -41,23 +41,107 @@ export default function Reviews() {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
           {isLoading ? (
-            <div className="col-span-full text-center p-12 text-muted-foreground">Loading reviews...</div>
+            <div className="p-12 text-center text-muted-foreground">Loading reviews...</div>
           ) : reviews?.length === 0 ? (
-            <div className="col-span-full flex flex-col items-center justify-center p-12 text-muted-foreground bg-card border border-border rounded-xl border-dashed">
+            <div className="flex flex-col items-center justify-center p-12 text-muted-foreground">
               <CheckCircle className="w-12 h-12 text-green-500 mb-4 opacity-50" />
               <p className="font-medium">All caught up!</p>
               <p className="text-sm">No reviews pending in this queue.</p>
             </div>
           ) : (
-            reviews?.map((review) => (
-              <ReviewCard 
-                key={review.id} 
-                review={review} 
-                onClick={() => setSelectedReview(review)}
-              />
-            ))
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border bg-muted/30">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Content</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Source</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Policy</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Severity</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Confidence</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Reviewer</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Status</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase text-muted-foreground">Date</th>
+                      <th className="px-4 py-3 text-right font-semibold text-xs uppercase text-muted-foreground">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {reviews?.map((review) => (
+                      <tr key={review.id} className="hover:bg-muted/20 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="max-w-xs">
+                            <p className="text-xs font-mono text-muted-foreground line-clamp-2">"{review.content.substring(0, 60)}..."</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs px-2 py-1 bg-muted rounded font-mono">{review.source || 'Unknown'}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1 text-xs">
+                            {review.policyName ? (
+                              <>
+                                <Shield className="w-3 h-3 text-muted-foreground" />
+                                <span>{review.policyName}</span>
+                              </>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={cn(
+                            "text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap",
+                            review.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300" :
+                            review.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300" :
+                            "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300"
+                          )}>
+                            {review.severity?.toUpperCase() || 'UNKNOWN'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs font-medium">{Math.round((review.confidence || 0) * 100)}%</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {review.reviewerName ? (
+                            <span className="text-xs font-medium text-foreground">{review.reviewerName}</span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={cn(
+                            "text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap",
+                            review.status === 'pending' ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300" :
+                            review.status === 'reviewed' ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300" :
+                            review.status === 'escalated' ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300" :
+                            "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300"
+                          )}>
+                            {review.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs text-muted-foreground whitespace-nowrap">
+                            {review.createdAt ? format(new Date(review.createdAt), 'MMM d, HH:mm') : '—'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => setSelectedReview(review)}
+                            data-testid={`button-review-detail-${review.id}`}
+                          >
+                            Review
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
@@ -71,42 +155,7 @@ export default function Reviews() {
   );
 }
 
-function ReviewCard({ review, onClick }: { review: Review, onClick: () => void }) {
-  return (
-    <div 
-      onClick={onClick}
-      className="bg-card border border-border rounded-xl p-5 hover:shadow-lg hover:border-primary/50 transition-all cursor-pointer group flex flex-col h-full"
-    >
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className={cn(
-            "text-[10px] font-bold px-2 py-0.5 rounded-full border",
-            review.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200" :
-            review.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200" :
-            "bg-blue-100 text-blue-700 border-blue-200"
-          )}>
-            {review.severity?.toUpperCase() || 'UNKNOWN'}
-          </span>
-          <span className="text-xs text-muted-foreground font-mono">
-            {Math.round((review.confidence || 0) * 100)}% Conf.
-          </span>
-        </div>
-        <Clock className="w-4 h-4 text-muted-foreground" />
-      </div>
-      
-      <p className="text-sm font-medium mb-4 line-clamp-3 flex-1 font-mono bg-muted/30 p-2 rounded-md border border-border/50">
-        "{review.content}"
-      </p>
-
-      <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-        <span>ID: #{review.id}</span>
-        <span>{review.createdAt ? format(new Date(review.createdAt), 'MMM d, HH:mm') : '-'}</span>
-      </div>
-    </div>
-  );
-}
-
-function DecisionModal({ review, open, onOpenChange }: { review: Review | null, open: boolean, onOpenChange: (o: boolean) => void }) {
+function DecisionModal({ review, open, onOpenChange }: { review: any | null, open: boolean, onOpenChange: (o: boolean) => void }) {
   const decideMutation = useDecideReview();
   const { toast } = useToast();
   const [notes, setNotes] = useState("");
@@ -132,75 +181,102 @@ function DecisionModal({ review, open, onOpenChange }: { review: Review | null, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Review Content #{review.id}</DialogTitle>
         </DialogHeader>
         
-        <div className="py-4">
-          <div className="bg-muted p-4 rounded-lg font-mono text-sm border border-border mb-6 whitespace-pre-wrap">
-            {review.content}
+        <div className="py-4 space-y-6">
+          <div className="bg-muted p-4 rounded-lg border border-border">
+            <h4 className="text-xs font-bold text-muted-foreground uppercase mb-2">Flagged Content</h4>
+            <p className="font-mono text-sm whitespace-pre-wrap">{review.content}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-6 mb-6">
+          <div className="grid grid-cols-2 gap-6">
             <div>
-              <h4 className="text-xs font-bold text-muted-foreground uppercase mb-2">AI Analysis</h4>
+              <h4 className="text-xs font-bold text-muted-foreground uppercase mb-3">AI Analysis</h4>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
+                <div className="flex justify-between pb-2 border-b border-border">
                   <span>Severity:</span>
-                  <span className="font-medium text-destructive">{review.severity}</span>
+                  <span className="font-medium">{review.severity?.toUpperCase()}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between pb-2 border-b border-border">
                   <span>Confidence:</span>
                   <span className="font-medium">{Math.round((review.confidence || 0) * 100)}%</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between pb-2 border-b border-border">
                   <span>Source:</span>
                   <span className="font-medium">{review.source || 'Unknown'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Policy Violated:</span>
+                  <span className="font-medium">{review.policyName || 'None'}</span>
                 </div>
               </div>
             </div>
             
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold text-muted-foreground uppercase mb-2">Reviewer Notes</h4>
-              <textarea 
-                className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="Add context for this decision..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
+            <div>
+              <h4 className="text-xs font-bold text-muted-foreground uppercase mb-3">Review Details</h4>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between pb-2 border-b border-border">
+                  <span>Status:</span>
+                  <span className="font-medium capitalize">{review.status}</span>
+                </div>
+                <div className="flex justify-between pb-2 border-b border-border">
+                  <span>Reviewer:</span>
+                  <span className="font-medium">{review.reviewerName || 'Pending'}</span>
+                </div>
+                <div className="flex justify-between pb-2 border-b border-border">
+                  <span>Flagged:</span>
+                  <span className="font-medium">{review.createdAt ? format(new Date(review.createdAt), 'MMM d, yyyy HH:mm') : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>ID:</span>
+                  <span className="font-mono">{review.id}</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold text-muted-foreground uppercase">Your Notes</h4>
+            <textarea 
+              className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+              placeholder="Add context for this decision..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-border">
             <Button 
-              variant="outline" 
-              className="h-auto py-4 flex flex-col gap-2 hover:bg-green-50 hover:text-green-700 hover:border-green-200"
+              className="py-6 flex flex-col gap-2 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 dark:bg-green-900/20 dark:hover:bg-green-900/30 dark:text-green-400 dark:border-green-900"
               onClick={() => handleDecision('safe')}
               disabled={decideMutation.isPending}
+              data-testid="button-decision-safe"
             >
-              <BadgeCheck className="w-6 h-6" />
-              <span className="font-bold">Safe</span>
+              <BadgeCheck className="w-5 h-5" />
+              <span className="font-bold text-sm">Safe</span>
             </Button>
             
             <Button 
-              variant="outline" 
-              className="h-auto py-4 flex flex-col gap-2 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
+              className="py-6 flex flex-col gap-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400 dark:border-red-900"
               onClick={() => handleDecision('harmful')}
               disabled={decideMutation.isPending}
+              data-testid="button-decision-harmful"
             >
-              <Ban className="w-6 h-6" />
-              <span className="font-bold">Harmful</span>
+              <Ban className="w-5 h-5" />
+              <span className="font-bold text-sm">Harmful</span>
             </Button>
             
             <Button 
-              variant="outline" 
-              className="h-auto py-4 flex flex-col gap-2 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200"
+              className="py-6 flex flex-col gap-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-900/20 dark:hover:bg-amber-900/30 dark:text-amber-400 dark:border-amber-900"
               onClick={() => handleDecision('needs_context')}
               disabled={decideMutation.isPending}
+              data-testid="button-decision-escalate"
             >
-              <HelpCircle className="w-6 h-6" />
-              <span className="font-bold">Escalate</span>
+              <HelpCircle className="w-5 h-5" />
+              <span className="font-bold text-sm">Escalate</span>
             </Button>
           </div>
         </div>
