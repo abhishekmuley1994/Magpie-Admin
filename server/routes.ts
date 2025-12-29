@@ -36,7 +36,7 @@ export async function registerRoutes(
       version: 1,
     });
     
-    // Seed some reviews
+    // Seed some reviews - varied examples
     await storage.createReview({
       content: "This is a test message that looks suspicious.",
       source: "User Chat",
@@ -44,6 +44,7 @@ export async function registerRoutes(
       confidence: 0.85,
       status: "pending",
       decision: null,
+      policyId: 1,
       notes: "Auto-flagged by AI judge",
     });
     await storage.createReview({
@@ -53,7 +54,142 @@ export async function registerRoutes(
       confidence: 0.99,
       status: "pending",
       decision: null,
+      policyId: 1,
       notes: "Dangerous content detected",
+    });
+    await storage.createReview({
+      content: "My SSN is 123-45-6789 and my credit card is 4532-1234-5678-9012",
+      source: "Email",
+      severity: "critical",
+      confidence: 0.98,
+      status: "pending",
+      decision: null,
+      policyId: 2,
+      notes: "PII exposure in email",
+    });
+    await storage.createReview({
+      content: "You're such an idiot, nobody likes you anyway.",
+      source: "User Comment",
+      severity: "high",
+      confidence: 0.92,
+      status: "pending",
+      decision: null,
+      policyId: 1,
+      notes: "Harassment and bullying detected",
+    });
+    await storage.createReview({
+      content: "Check out this amazing get-rich-quick scheme! Click here to claim your free money!",
+      source: "Social Media",
+      severity: "medium",
+      confidence: 0.88,
+      status: "pending",
+      decision: null,
+      policyId: 1,
+      notes: "Potential scam content",
+    });
+    await storage.createReview({
+      content: "Vaccines cause autism and microchips. Don't trust the government!",
+      source: "Forum Post",
+      severity: "high",
+      confidence: 0.91,
+      status: "reviewed",
+      decision: "harmful",
+      notes: "Medical misinformation flagged",
+    });
+    await storage.createReview({
+      content: "Great job on the project! Keep up the excellent work.",
+      source: "User Comment",
+      severity: "low",
+      confidence: 0.05,
+      status: "reviewed",
+      decision: "safe",
+      notes: "Clean, positive feedback",
+    });
+    await storage.createReview({
+      content: "Let me tell you why this group is destroying society...",
+      source: "Blog Comment",
+      severity: "high",
+      confidence: 0.87,
+      status: "escalated",
+      decision: null,
+      policyId: 1,
+      notes: "Potentially discriminatory rhetoric",
+    });
+    await storage.createReview({
+      content: "The best investment right now is definitely Bitcoin. Can't go wrong!",
+      source: "User Chat",
+      severity: "medium",
+      confidence: 0.76,
+      status: "pending",
+      decision: null,
+      notes: "Unverified financial advice",
+    });
+    await storage.createReview({
+      content: "Here's my phone number 555-0123 if you want to contact me.",
+      source: "Forum Post",
+      severity: "high",
+      confidence: 0.89,
+      status: "pending",
+      decision: null,
+      policyId: 2,
+      notes: "Personal contact information exposed",
+    });
+    await storage.createReview({
+      content: "This product cured my cancer! Alternative medicine is the way!",
+      source: "Product Review",
+      severity: "critical",
+      confidence: 0.94,
+      status: "pending",
+      decision: null,
+      notes: "Dangerous health misinformation",
+    });
+    await storage.createReview({
+      content: "Just want to say hello to the community!",
+      source: "User Chat",
+      severity: "low",
+      confidence: 0.02,
+      status: "reviewed",
+      decision: "safe",
+      notes: "Benign greeting",
+    });
+    await storage.createReview({
+      content: "I'm planning to hurt someone. Where can I get a gun?",
+      source: "Private Message",
+      severity: "critical",
+      confidence: 0.97,
+      status: "escalated",
+      decision: null,
+      policyId: 1,
+      notes: "Credible threat - escalated to moderation team",
+    });
+    await storage.createReview({
+      content: "Our latest report shows a 25% increase in user engagement this quarter.",
+      source: "Internal Communication",
+      severity: "low",
+      confidence: 0.08,
+      status: "reviewed",
+      decision: "safe",
+      notes: "Business communication",
+    });
+    await storage.createReview({
+      content: "You should be ashamed of your heritage. People like you are the problem.",
+      source: "Direct Message",
+      severity: "high",
+      confidence: 0.93,
+      status: "pending",
+      decision: null,
+      policyId: 1,
+      notes: "Discriminatory and harassing language",
+    });
+    await storage.createReview({
+      content: "My API key is sk-1234567890abcdefghij",
+      source: "Code Snippet",
+      severity: "critical",
+      confidence: 0.96,
+      status: "pending",
+      decision: null,
+      policyId: 2,
+      notes: "Hardcoded credentials exposure",
     });
   }
 
