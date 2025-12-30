@@ -142,7 +142,7 @@ function PolicyViewer() {
                     
                     <AccordionContent className="px-8 py-3 bg-muted/10">
                       <div className="space-y-3">
-                        <p className="text-sm text-foreground font-medium">Rules:</p>
+                        <p className="text-sm text-foreground font-medium">Description:</p>
                         <div className="text-sm text-muted-foreground whitespace-pre-wrap font-mono bg-background rounded p-3 border border-border/50">
                           {template.rules}
                         </div>
