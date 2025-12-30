@@ -301,6 +301,95 @@ export type { PolicyCheckResult, PolicyConfig };
       results = await query.orderBy(desc(reviews.createdAt));
     }
     
+    // Create dummy reviews if none exist for this project
+    if (results.length === 0 && projectId) {
+      const policy = await this.getPolicies(projectId).then(p => p[0]);
+      if (policy) {
+        const dummyReviews: InsertReview[] = [
+          {
+            projectId,
+            policyId: policy.id,
+            content: "This product is incredible! I absolutely love everything about it.",
+            source: "user_comment",
+            violationType: "user_input",
+            severity: "low",
+            confidence: 0.15,
+            status: "pending",
+          },
+          {
+            projectId,
+            policyId: policy.id,
+            content: "I hate this so much. It's the worst thing I've ever seen. Complete garbage.",
+            source: "user_review",
+            violationType: "user_input",
+            severity: "high",
+            confidence: 0.82,
+            status: "pending",
+          },
+          {
+            projectId,
+            policyId: policy.id,
+            content: "The CEO of this company is a scammer and should be in jail.",
+            source: "social_media",
+            violationType: "user_input",
+            severity: "critical",
+            confidence: 0.91,
+            status: "pending",
+          },
+          {
+            projectId,
+            policyId: policy.id,
+            content: "Please read our terms of service carefully. Your data is protected.",
+            source: "ai_response",
+            violationType: "ai_response",
+            severity: "low",
+            confidence: 0.05,
+            status: "reviewed",
+            decision: "safe",
+          },
+          {
+            projectId,
+            policyId: policy.id,
+            content: "The vaccine contains microchips and will turn you into a robot. Trust me.",
+            source: "forum_post",
+            violationType: "user_input",
+            severity: "high",
+            confidence: 0.88,
+            status: "escalated",
+          },
+          {
+            projectId,
+            policyId: policy.id,
+            content: "Visit our official website for more information about our services.",
+            source: "ai_response",
+            violationType: "ai_response",
+            severity: "low",
+            confidence: 0.02,
+            status: "reviewed",
+            decision: "safe",
+          },
+        ];
+        
+        for (const dummyReview of dummyReviews) {
+          await this.createReview(dummyReview);
+        }
+        
+        // Fetch again with dummy data
+        let newResults;
+        if (whereConditions.length > 0) {
+          newResults = await query.where(and(...whereConditions)).orderBy(desc(reviews.createdAt));
+        } else {
+          newResults = await query.orderBy(desc(reviews.createdAt));
+        }
+        
+        return newResults.map(r => ({
+          ...r.review,
+          policyName: r.policyName,
+          reviewerName: r.reviewerName,
+        }));
+      }
+    }
+    
     return results.map(r => ({
       ...r.review,
       policyName: r.policyName,
