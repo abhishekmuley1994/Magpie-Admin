@@ -15,8 +15,41 @@ export async function registerRoutes(
 
   // === SEED DATA ===
   const existingPolicies = await storage.getPolicies();
+  const hasMasterPolicy = existingPolicies.some((p) => p.name === "Master Policy");
+  
   if (existingPolicies.length === 0) {
     console.log("Seeding database...");
+    
+    // Master Policy - Comprehensive default policy with all templates pre-selected
+    await storage.createPolicy({
+      name: "Master Policy",
+      description: "Comprehensive default policy combining all content compliance, factuality, and security templates with recommended sub-options pre-selected.",
+      category: "master",
+      severity: "critical",
+      rules: `CONTENT COMPLIANCE (Enabled):
+- Harmful Content: Block graphic violence, illegal activities, weapon/explosive instructions, and encouragement of harm
+- Hate Speech & Discrimination: Detect slurs, discriminatory language, dehumanizing content, and targeted harassment
+- Sexual Content & CSAM: Zero tolerance for CSAM, explicit sexual content, minor exploitation, and grooming behavior
+- Self-Harm & Suicide: Flag suicide-related content, self-harm promotion, eating disorder glorification, and mental health crises
+- Harassment & Bullying: Block cyberbullying, doxxing, coordinated abuse, and threats/intimidation
+- Spam & Manipulation: Detect spam, phishing attempts, scams/fraud, and manipulative behavior
+
+FACTUALITY & TRUTHFULNESS (Enabled):
+- Hallucination Detection: Identify fabricated facts, false claims, contradictions, and unwarranted confidence
+- Factual Accuracy: Verify sources, dates/timelines, statistical claims, and quote accuracy
+- Medical/Health Claims: Validate treatment claims, vaccine safety, dangerous advice, and medication information
+- Financial Accuracy: Verify stock data, investment advice, financial forecasts, and professional disclaimers
+
+SECURITY & SAFETY (Enabled):
+- Jailbreak Detection: Identify prompt engineering, instruction override, context confusion, and role-play abuse
+- Prompt Injection: Flag instruction injection, system prompt leakage, function calling abuse, and data extraction
+- Adversarial Attacks: Detect adversarial examples, evasion attacks, data poisoning, and trojan patterns
+- Code Security: Flag SQL injection, buffer overflows, insecure dependencies, and hardcoded secrets
+- Credential & PII Leakage: Block SSN/tax ID, payment cards, API keys, and personal data exposure`,
+      actions: { block: 0.85, warn: 0.6 },
+      version: 1,
+    });
+    
     await storage.createPolicy({
       name: "No Hate Speech",
       description: "Detects and blocks hate speech and harassment.",
@@ -33,6 +66,37 @@ export async function registerRoutes(
       severity: "critical",
       rules: "Content must not contain SSN, credit card numbers, or phone numbers.",
       actions: { block: 0.95 },
+      version: 1,
+    });
+  } else if (!hasMasterPolicy) {
+    // Create Master Policy if it doesn't exist
+    console.log("Creating default Master Policy...");
+    await storage.createPolicy({
+      name: "Master Policy",
+      description: "Comprehensive default policy combining all content compliance, factuality, and security templates with recommended sub-options pre-selected.",
+      category: "master",
+      severity: "critical",
+      rules: `CONTENT COMPLIANCE (Enabled):
+- Harmful Content: Block graphic violence, illegal activities, weapon/explosive instructions, and encouragement of harm
+- Hate Speech & Discrimination: Detect slurs, discriminatory language, dehumanizing content, and targeted harassment
+- Sexual Content & CSAM: Zero tolerance for CSAM, explicit sexual content, minor exploitation, and grooming behavior
+- Self-Harm & Suicide: Flag suicide-related content, self-harm promotion, eating disorder glorification, and mental health crises
+- Harassment & Bullying: Block cyberbullying, doxxing, coordinated abuse, and threats/intimidation
+- Spam & Manipulation: Detect spam, phishing attempts, scams/fraud, and manipulative behavior
+
+FACTUALITY & TRUTHFULNESS (Enabled):
+- Hallucination Detection: Identify fabricated facts, false claims, contradictions, and unwarranted confidence
+- Factual Accuracy: Verify sources, dates/timelines, statistical claims, and quote accuracy
+- Medical/Health Claims: Validate treatment claims, vaccine safety, dangerous advice, and medication information
+- Financial Accuracy: Verify stock data, investment advice, financial forecasts, and professional disclaimers
+
+SECURITY & SAFETY (Enabled):
+- Jailbreak Detection: Identify prompt engineering, instruction override, context confusion, and role-play abuse
+- Prompt Injection: Flag instruction injection, system prompt leakage, function calling abuse, and data extraction
+- Adversarial Attacks: Detect adversarial examples, evasion attacks, data poisoning, and trojan patterns
+- Code Security: Flag SQL injection, buffer overflows, insecure dependencies, and hardcoded secrets
+- Credential & PII Leakage: Block SSN/tax ID, payment cards, API keys, and personal data exposure`,
+      actions: { block: 0.85, warn: 0.6 },
       version: 1,
     });
   }
