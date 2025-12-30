@@ -1,36 +1,37 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type InsertPolicy, type UpdatePolicy } from "@shared/routes";
+import { buildUrl } from "@shared/routes";
+import type { InsertPolicy, UpdatePolicy, Policy } from "@shared/schema";
 
-export function usePolicies() {
-  return useQuery({
-    queryKey: [api.policies.list.path],
+export function usePolicies(projectId: number) {
+  return useQuery<Policy[]>({
+    queryKey: ["/api/projects", projectId, "policies"],
     queryFn: async () => {
-      const res = await fetch(api.policies.list.path, { credentials: "include" });
+      const res = await fetch(`/api/projects/${projectId}/policies`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch policies");
-      return api.policies.list.responses[200].parse(await res.json());
+      return res.json();
     },
+    enabled: !!projectId,
   });
 }
 
 export function usePolicy(id: number) {
-  return useQuery({
-    queryKey: [api.policies.get.path, id],
+  return useQuery<Policy | null>({
+    queryKey: ["/api/policies", id],
     queryFn: async () => {
-      const url = buildUrl(api.policies.get.path, { id });
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(`/api/policies/${id}`, { credentials: "include" });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("Failed to fetch policy");
-      return api.policies.get.responses[200].parse(await res.json());
+      return res.json();
     },
     enabled: !!id,
   });
 }
 
-export function useCreatePolicy() {
+export function useCreatePolicy(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertPolicy) => {
-      const res = await fetch(api.policies.create.path, {
+      const res = await fetch(`/api/projects/${projectId}/policies`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -38,24 +39,20 @@ export function useCreatePolicy() {
       });
       
       if (!res.ok) {
-        if (res.status === 400) {
-           // Parse error if needed, or throw generic
-           throw new Error("Validation failed");
-        }
+        if (res.status === 400) throw new Error("Validation failed");
         throw new Error("Failed to create policy");
       }
-      return api.policies.create.responses[201].parse(await res.json());
+      return res.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.policies.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "policies"] }),
   });
 }
 
-export function useUpdatePolicy() {
+export function useUpdatePolicy(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...updates }: { id: number } & UpdatePolicy) => {
-      const url = buildUrl(api.policies.update.path, { id });
-      const res = await fetch(url, {
+      const res = await fetch(`/api/policies/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
@@ -63,32 +60,30 @@ export function useUpdatePolicy() {
       });
       
       if (!res.ok) throw new Error("Failed to update policy");
-      return api.policies.update.responses[200].parse(await res.json());
+      return res.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.policies.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "policies"] }),
   });
 }
 
-export function useDeletePolicy() {
+export function useDeletePolicy(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const url = buildUrl(api.policies.delete.path, { id });
-      const res = await fetch(url, { method: "DELETE", credentials: "include" });
+      const res = await fetch(`/api/policies/${id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok && res.status !== 404) throw new Error("Failed to delete policy");
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.policies.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "policies"] }),
   });
 }
 
 export function useGenerateSdk(id: number) {
   return useQuery({
-    queryKey: [api.policies.generateSdk.path, id],
+    queryKey: ["/api/policies", id, "sdk"],
     queryFn: async () => {
-      const url = buildUrl(api.policies.generateSdk.path, { id });
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(`/api/policies/${id}/sdk`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to generate SDK");
-      return api.policies.generateSdk.responses[200].parse(await res.json());
+      return res.json();
     },
     enabled: id > 0,
   });

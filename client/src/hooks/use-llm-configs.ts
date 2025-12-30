@@ -1,22 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type InsertLlmConfig } from "@shared/routes";
+import type { LlmConfig, InsertLlmConfig } from "@shared/schema";
 
-export function useLlmConfigs() {
-  return useQuery({
-    queryKey: [api.llmConfigs.list.path],
+export function useLlmConfigs(projectId: number) {
+  return useQuery<LlmConfig[]>({
+    queryKey: ["/api/projects", projectId, "llm-configs"],
     queryFn: async () => {
-      const res = await fetch(api.llmConfigs.list.path, { credentials: "include" });
+      const res = await fetch(`/api/projects/${projectId}/llm-configs`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch LLM configs");
-      return api.llmConfigs.list.responses[200].parse(await res.json());
+      return res.json();
     },
+    enabled: !!projectId,
   });
 }
 
-export function useCreateLlmConfig() {
+export function useCreateLlmConfig(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertLlmConfig) => {
-      const res = await fetch(api.llmConfigs.create.path, {
+      const res = await fetch(`/api/projects/${projectId}/llm-configs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -24,20 +25,19 @@ export function useCreateLlmConfig() {
       });
       
       if (!res.ok) throw new Error("Failed to create LLM config");
-      return api.llmConfigs.create.responses[201].parse(await res.json());
+      return res.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.llmConfigs.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "llm-configs"] }),
   });
 }
 
-export function useDeleteLlmConfig() {
+export function useDeleteLlmConfig(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const url = buildUrl(api.llmConfigs.delete.path, { id });
-      const res = await fetch(url, { method: "DELETE", credentials: "include" });
+      const res = await fetch(`/api/llm-configs/${id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) throw new Error("Failed to delete LLM config");
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.llmConfigs.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "llm-configs"] }),
   });
 }

@@ -1,41 +1,39 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type ReviewDecision } from "@shared/routes";
+import type { Review, ReviewDecision } from "@shared/schema";
 
-export function useReviews(status?: 'pending' | 'reviewed' | 'escalated' | 'resolved') {
-  return useQuery({
-    queryKey: [api.reviews.list.path, status],
+export function useReviews(projectId: number, status?: 'pending' | 'reviewed' | 'escalated' | 'resolved') {
+  return useQuery<Review[]>({
+    queryKey: ["/api/projects", projectId, "reviews", status],
     queryFn: async () => {
-      // Build query string manually or via URLSearchParams since helper doesn't do query params yet
-      const url = new URL(api.reviews.list.path, window.location.origin);
+      const url = new URL(`/api/projects/${projectId}/reviews`, window.location.origin);
       if (status) url.searchParams.append("status", status);
       
       const res = await fetch(url.toString(), { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch reviews");
-      return api.reviews.list.responses[200].parse(await res.json());
+      return res.json();
     },
+    enabled: !!projectId,
   });
 }
 
 export function useReview(id: number) {
-  return useQuery({
-    queryKey: [api.reviews.get.path, id],
+  return useQuery<Review | null>({
+    queryKey: ["/api/reviews", id],
     queryFn: async () => {
-      const url = buildUrl(api.reviews.get.path, { id });
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(`/api/reviews/${id}`, { credentials: "include" });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("Failed to fetch review");
-      return api.reviews.get.responses[200].parse(await res.json());
+      return res.json();
     },
     enabled: !!id,
   });
 }
 
-export function useDecideReview() {
+export function useDecideReview(projectId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: number; data: ReviewDecision }) => {
-      const url = buildUrl(api.reviews.decide.path, { id });
-      const res = await fetch(url, {
+      const res = await fetch(`/api/reviews/${id}/decide`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -43,11 +41,11 @@ export function useDecideReview() {
       });
       
       if (!res.ok) throw new Error("Failed to submit decision");
-      return api.reviews.decide.responses[200].parse(await res.json());
+      return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.reviews.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.analytics.dashboard.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId, "analytics"] });
     },
   });
 }

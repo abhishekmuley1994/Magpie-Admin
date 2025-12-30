@@ -1,25 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@shared/routes";
+import type { DashboardStats, ViolationTrend } from "@shared/schema";
 
-export function useDashboardStats() {
-  return useQuery({
-    queryKey: [api.analytics.dashboard.path],
+export function useDashboardStats(projectId: number) {
+  return useQuery<DashboardStats>({
+    queryKey: ["/api/projects", projectId, "analytics", "dashboard"],
     queryFn: async () => {
-      const res = await fetch(api.analytics.dashboard.path, { credentials: "include" });
+      const res = await fetch(`/api/projects/${projectId}/analytics/dashboard`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch dashboard stats");
-      return api.analytics.dashboard.responses[200].parse(await res.json());
+      return res.json();
     },
-    refetchInterval: 30000, // Poll every 30s
+    enabled: !!projectId,
+    refetchInterval: 30000,
   });
 }
 
-export function useViolationTrends() {
-  return useQuery({
-    queryKey: [api.analytics.trends.path],
+export function useViolationTrends(projectId: number) {
+  return useQuery<ViolationTrend[]>({
+    queryKey: ["/api/projects", projectId, "analytics", "trends"],
     queryFn: async () => {
-      const res = await fetch(api.analytics.trends.path, { credentials: "include" });
+      const res = await fetch(`/api/projects/${projectId}/analytics/trends`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch trends");
-      return api.analytics.trends.responses[200].parse(await res.json());
+      return res.json();
     },
+    enabled: !!projectId,
   });
 }
