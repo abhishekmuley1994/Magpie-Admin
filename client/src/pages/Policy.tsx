@@ -99,9 +99,10 @@ export default function Policy() {
 }
 
 function PolicyViewer() {
-  const grouped = groupTemplatesByCategory(POLICY_TEMPLATES);
+  const policyTemplates = POLICY_TEMPLATES.filter(t => t.category_group !== 'Observability');
+  const grouped = groupTemplatesByCategory(policyTemplates);
   const [selectedOptions, setSelectedOptions] = useState<Set<string>>(
-    () => new Set(POLICY_TEMPLATES.flatMap(t => t.options?.filter(o => o.checked).map(o => o.id) || []))
+    () => new Set(policyTemplates.flatMap(t => t.options?.filter(o => o.checked).map(o => o.id) || []))
   );
 
   const toggleOption = (optionId: string) => {

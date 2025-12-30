@@ -22,6 +22,7 @@ import {
   Settings,
   FolderOpen,
   ChevronLeft,
+  Activity,
 } from "lucide-react";
 
 interface ProjectLayoutProps {
@@ -35,6 +36,7 @@ export default function ProjectLayout({ children }: ProjectLayoutProps) {
   const navItems = [
     { title: "Dashboard", href: `/project/${projectId}/dashboard`, icon: LayoutDashboard },
     { title: "Policy", href: `/project/${projectId}/policy`, icon: Shield },
+    { title: "Observability", href: `/project/${projectId}/observability`, icon: Activity },
     { title: "Review Queue", href: `/project/${projectId}/reviews`, icon: AlertTriangle },
     { title: "Audit Logs", href: `/project/${projectId}/audit-logs`, icon: FileText },
     { title: "Team", href: `/project/${projectId}/team`, icon: Users },
