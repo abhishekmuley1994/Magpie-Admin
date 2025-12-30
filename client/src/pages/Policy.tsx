@@ -11,6 +11,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { insertPolicySchema, type Policy } from "@shared/schema";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { POLICY_TEMPLATES, groupTemplatesByCategory, type PolicyTemplate } from "@shared/policy-templates";
 import { Card } from "@/components/ui/card";
 import { useLocation } from "wouter";
@@ -113,95 +114,99 @@ function PolicyViewer() {
     setSelectedOptions(newSelected);
   };
 
+  const tabsArray = Array.from(grouped.entries());
+  const getTabKey = (categoryGroup: string) => categoryGroup.toLowerCase().replace(/\s+/g, '-').replace(/[&/]/g, '');
+
   return (
     <Card className="overflow-hidden">
-      <Accordion type="multiple" defaultValue={Array.from(grouped.keys())} className="w-full">
-        {Array.from(grouped.entries()).map(([categoryGroup, templates]) => (
-          <AccordionItem key={categoryGroup} value={categoryGroup} className="border-b last:border-b-0">
-            <AccordionTrigger className="px-6 py-4 hover:no-underline hover:bg-muted/30 transition-colors group" data-testid={`accordion-category-${categoryGroup.toLowerCase()}`}>
-              <div className="flex items-center gap-3 text-left">
-                <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
-                <span className="font-semibold text-foreground">{categoryGroup}</span>
-                <span className="text-xs text-muted-foreground ml-auto">
-                  {templates.length} policies
-                </span>
-              </div>
-            </AccordionTrigger>
-            
-            <AccordionContent className="p-0">
-              <Accordion type="multiple" defaultValue={templates.map(t => t.id)} className="w-full">
-                {templates.map((template) => (
-                  <AccordionItem key={template.id} value={template.id} className="border-t border-border/50">
-                    <AccordionTrigger className="px-8 py-3 hover:no-underline hover:bg-muted/20 transition-colors group text-sm" data-testid={`accordion-template-${template.id}`}>
-                      <div className="flex items-start gap-3 text-left w-full">
-                        <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180 mt-0.5 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <h4 className="font-medium text-foreground">{template.title}</h4>
-                            <span className={cn(
-                              "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border whitespace-nowrap",
-                              template.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300" :
-                              template.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300" :
-                              template.severity === 'medium' ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300" :
-                              "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300"
-                            )}>
-                              {template.severity}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground">{template.description}</p>
+      <Tabs defaultValue={getTabKey(tabsArray[0]?.[0] || "")} className="w-full">
+        <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-auto" data-testid="tabs-policy-categories">
+          {tabsArray.map(([categoryGroup]) => (
+            <TabsTrigger 
+              key={categoryGroup}
+              value={getTabKey(categoryGroup)}
+              className="rounded-none border-b-2 border-transparent px-6 py-4 font-semibold text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent"
+              data-testid={`tab-${getTabKey(categoryGroup)}`}
+            >
+              {categoryGroup}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {tabsArray.map(([categoryGroup, templates]) => (
+          <TabsContent key={categoryGroup} value={getTabKey(categoryGroup)} className="p-0 m-0">
+            <Accordion type="multiple" defaultValue={templates.map(t => t.id)} className="w-full">
+              {templates.map((template) => (
+                <AccordionItem key={template.id} value={template.id} className="border-t border-border/50 first:border-t-0">
+                  <AccordionTrigger className="px-6 py-3 hover:no-underline hover:bg-muted/20 transition-colors group text-sm" data-testid={`accordion-template-${template.id}`}>
+                    <div className="flex items-start gap-3 text-left w-full">
+                      <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180 mt-0.5 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <h4 className="font-medium text-foreground">{template.title}</h4>
+                          <span className={cn(
+                            "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded border whitespace-nowrap",
+                            template.severity === 'critical' ? "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300" :
+                            template.severity === 'high' ? "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300" :
+                            template.severity === 'medium' ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300" :
+                            "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300"
+                          )}>
+                            {template.severity}
+                          </span>
                         </div>
+                        <p className="text-xs text-muted-foreground">{template.description}</p>
                       </div>
-                    </AccordionTrigger>
-                    
-                    <AccordionContent className="px-8 py-3 bg-muted/10">
-                      <div className="space-y-3">
-                        <p className="text-sm text-foreground font-medium">Description:</p>
-                        <div className="text-sm text-muted-foreground whitespace-pre-wrap font-mono bg-background rounded p-3 border border-border/50">
-                          {template.rules}
-                        </div>
-                        
-                        {template.options && template.options.length > 0 && (
+                    </div>
+                  </AccordionTrigger>
+                  
+                  <AccordionContent className="px-6 py-3 bg-muted/10">
+                    <div className="space-y-3">
+                      <p className="text-sm text-foreground font-medium">Description:</p>
+                      <div className="text-sm text-muted-foreground whitespace-pre-wrap font-mono bg-background rounded p-3 border border-border/50">
+                        {template.rules}
+                      </div>
+                      
+                      {template.options && template.options.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-sm text-foreground font-medium">Detection Options:</p>
                           <div className="space-y-2">
-                            <p className="text-sm text-foreground font-medium">Detection Options:</p>
-                            <div className="space-y-2">
-                              {template.options.map((option) => {
-                                const isSelected = selectedOptions.has(option.id);
-                                return (
-                                  <div key={option.id} className="flex items-center gap-3 p-2 rounded bg-background border border-border/30 hover:bg-muted/10 transition-colors cursor-pointer" onClick={() => toggleOption(option.id)}>
-                                    <input
-                                      type="checkbox"
-                                      id={option.id}
-                                      checked={isSelected}
-                                      onChange={(e) => {
-                                        e.stopPropagation();
-                                        toggleOption(option.id);
-                                      }}
-                                      className="h-4 w-4 rounded border-input cursor-pointer"
-                                      data-testid={`checkbox-option-${option.id}`}
-                                    />
-                                    <label htmlFor={option.id} className="text-sm text-foreground cursor-pointer font-medium flex-1">
-                                      {option.label}
-                                    </label>
-                                    {isSelected && (
-                                      <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded border border-green-200 dark:border-green-900">
-                                        Enabled
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            {template.options.map((option) => {
+                              const isSelected = selectedOptions.has(option.id);
+                              return (
+                                <div key={option.id} className="flex items-center gap-3 p-2 rounded bg-background border border-border/30 hover:bg-muted/10 transition-colors cursor-pointer" onClick={() => toggleOption(option.id)}>
+                                  <input
+                                    type="checkbox"
+                                    id={option.id}
+                                    checked={isSelected}
+                                    onChange={(e) => {
+                                      e.stopPropagation();
+                                      toggleOption(option.id);
+                                    }}
+                                    className="h-4 w-4 rounded border-input cursor-pointer"
+                                    data-testid={`checkbox-option-${option.id}`}
+                                  />
+                                  <label htmlFor={option.id} className="text-sm text-foreground cursor-pointer font-medium flex-1">
+                                    {option.label}
+                                  </label>
+                                  {isSelected && (
+                                    <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded border border-green-200 dark:border-green-900">
+                                      Enabled
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
-                        )}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </AccordionContent>
-          </AccordionItem>
+                        </div>
+                      )}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </TabsContent>
         ))}
-      </Accordion>
+      </Tabs>
     </Card>
   );
 }
