@@ -25,10 +25,8 @@ export default function Projects() {
 
   const createMutation = useMutation({
     mutationFn: async (data: { name: string; description: string }) => {
-      return apiRequest("/api/projects", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const res = await apiRequest("POST", "/api/projects", data);
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
