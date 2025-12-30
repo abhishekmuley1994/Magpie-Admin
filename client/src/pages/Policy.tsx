@@ -99,7 +99,20 @@ export default function Policy() {
 
 function PolicyViewer() {
   const grouped = groupTemplatesByCategory(POLICY_TEMPLATES);
-  
+  const [selectedOptions, setSelectedOptions] = useState<Set<string>>(
+    () => new Set(POLICY_TEMPLATES.flatMap(t => t.options?.filter(o => o.checked).map(o => o.id) || []))
+  );
+
+  const toggleOption = (optionId: string) => {
+    const newSelected = new Set(selectedOptions);
+    if (newSelected.has(optionId)) {
+      newSelected.delete(optionId);
+    } else {
+      newSelected.add(optionId);
+    }
+    setSelectedOptions(newSelected);
+  };
+
   return (
     <Card className="overflow-hidden">
       <Accordion type="multiple" defaultValue={Array.from(grouped.keys())} className="w-full">
@@ -151,26 +164,32 @@ function PolicyViewer() {
                           <div className="space-y-2">
                             <p className="text-sm text-foreground font-medium">Detection Options:</p>
                             <div className="space-y-2">
-                              {template.options.map((option) => (
-                                <div key={option.id} className="flex items-center gap-3 p-2 rounded bg-background border border-border/30">
-                                  <input
-                                    type="checkbox"
-                                    id={option.id}
-                                    checked={option.checked}
-                                    disabled
-                                    className="h-4 w-4 rounded border-input cursor-default"
-                                    data-testid={`checkbox-option-${option.id}`}
-                                  />
-                                  <label htmlFor={option.id} className="text-sm text-foreground cursor-default font-medium flex-1">
-                                    {option.label}
-                                  </label>
-                                  {option.checked && (
-                                    <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded border border-green-200 dark:border-green-900">
-                                      Enabled
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
+                              {template.options.map((option) => {
+                                const isSelected = selectedOptions.has(option.id);
+                                return (
+                                  <div key={option.id} className="flex items-center gap-3 p-2 rounded bg-background border border-border/30 hover:bg-muted/10 transition-colors cursor-pointer" onClick={() => toggleOption(option.id)}>
+                                    <input
+                                      type="checkbox"
+                                      id={option.id}
+                                      checked={isSelected}
+                                      onChange={(e) => {
+                                        e.stopPropagation();
+                                        toggleOption(option.id);
+                                      }}
+                                      className="h-4 w-4 rounded border-input cursor-pointer"
+                                      data-testid={`checkbox-option-${option.id}`}
+                                    />
+                                    <label htmlFor={option.id} className="text-sm text-foreground cursor-pointer font-medium flex-1">
+                                      {option.label}
+                                    </label>
+                                    {isSelected && (
+                                      <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded border border-green-200 dark:border-green-900">
+                                        Enabled
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
