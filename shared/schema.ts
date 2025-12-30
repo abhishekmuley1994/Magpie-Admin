@@ -143,7 +143,7 @@ export const llmConfigsRelations = relations(llm_configs, ({ one }) => ({
 }));
 
 // === BASE SCHEMAS ===
-export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true, ownerId: true });
 export const insertUserProfileSchema = createInsertSchema(user_profiles);
 export const insertPolicySchema = createInsertSchema(policies).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertLlmConfigSchema = createInsertSchema(llm_configs).omit({ id: true, createdAt: true });
