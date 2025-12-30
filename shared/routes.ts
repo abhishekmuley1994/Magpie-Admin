@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertPolicySchema, insertLlmConfigSchema, policies, llm_configs, reviews, user_profiles, insertUserProfileSchema } from './schema';
+import { insertPolicySchema, insertLlmConfigSchema, insertProjectSchema, policies, llm_configs, reviews, user_profiles, projects } from './schema';
 
 // ============================================
 // SHARED ERROR SCHEMAS
@@ -24,11 +24,56 @@ export const errorSchemas = {
 // API CONTRACT
 // ============================================
 export const api = {
+  // Projects
+  projects: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/projects',
+      responses: {
+        200: z.array(z.custom<typeof projects.$inferSelect>()),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/projects/:id',
+      responses: {
+        200: z.custom<typeof projects.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/projects',
+      input: insertProjectSchema,
+      responses: {
+        201: z.custom<typeof projects.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/projects/:id',
+      input: insertProjectSchema.partial(),
+      responses: {
+        200: z.custom<typeof projects.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/projects/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+
   // Audit Logs
   auditLogs: {
     list: {
       method: 'GET' as const,
-      path: '/api/audit-logs',
+      path: '/api/projects/:projectId/audit-logs',
       responses: {
         200: z.array(z.object({
           id: z.number(),
@@ -70,11 +115,11 @@ export const api = {
     }
   },
 
-  // Policies
+  // Policies (project-scoped)
   policies: {
     list: {
       method: 'GET' as const,
-      path: '/api/policies',
+      path: '/api/projects/:projectId/policies',
       responses: {
         200: z.array(z.custom<typeof policies.$inferSelect>()),
       },
@@ -89,7 +134,7 @@ export const api = {
     },
     create: {
       method: 'POST' as const,
-      path: '/api/policies',
+      path: '/api/projects/:projectId/policies',
       input: insertPolicySchema,
       responses: {
         201: z.custom<typeof policies.$inferSelect>(),
@@ -127,18 +172,18 @@ export const api = {
     },
   },
 
-  // LLM Configs
+  // LLM Configs (project-scoped)
   llmConfigs: {
     list: {
       method: 'GET' as const,
-      path: '/api/llm-configs',
+      path: '/api/projects/:projectId/llm-configs',
       responses: {
         200: z.array(z.custom<typeof llm_configs.$inferSelect>()),
       },
     },
     create: {
       method: 'POST' as const,
-      path: '/api/llm-configs',
+      path: '/api/projects/:projectId/llm-configs',
       input: insertLlmConfigSchema,
       responses: {
         201: z.custom<typeof llm_configs.$inferSelect>(),
@@ -155,11 +200,11 @@ export const api = {
     },
   },
 
-  // Reviews
+  // Reviews (project-scoped)
   reviews: {
     list: {
       method: 'GET' as const,
-      path: '/api/reviews',
+      path: '/api/projects/:projectId/reviews',
       input: z.object({
         status: z.enum(['pending', 'reviewed', 'escalated', 'resolved']).optional(),
       }).optional(),
@@ -189,11 +234,11 @@ export const api = {
     },
   },
 
-  // Analytics
+  // Analytics (project-scoped)
   analytics: {
     dashboard: {
       method: 'GET' as const,
-      path: '/api/analytics/dashboard',
+      path: '/api/projects/:projectId/analytics/dashboard',
       responses: {
         200: z.object({
           totalEvaluations: z.number(),
@@ -206,7 +251,7 @@ export const api = {
     },
     trends: {
       method: 'GET' as const,
-      path: '/api/analytics/trends',
+      path: '/api/projects/:projectId/analytics/trends',
       responses: {
         200: z.array(z.object({
           date: z.string(),

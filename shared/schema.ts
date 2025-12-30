@@ -9,6 +9,16 @@ import { users } from "./models/auth";
 
 // === TABLE DEFINITIONS ===
 
+// Projects - Container for all moderation resources
+export const projects = pgTable("projects", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  ownerId: varchar("owner_id").notNull(), // Links to auth.users.id
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // US-002: Role-Based Access Setup - Roles are stored on the user or via a mapping.
 // For MVP simplicity, we can add a 'role' column to the users table if we could edit it,
 // but Replit Auth owns that table. We can create a `user_roles` table or just use `users` metadata if possible.
@@ -25,6 +35,7 @@ export const user_profiles = pgTable("user_profiles", {
 // US-008: Content Policies
 export const policies = pgTable("policies", {
   id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id),
   name: text("name").notNull(),
   description: text("description"),
   category: text("category").notNull(), // e.g., 'harmful', 'pii', 'tone'
@@ -40,6 +51,7 @@ export const policies = pgTable("policies", {
 // US-005: LLM Integration Setup
 export const llm_configs = pgTable("llm_configs", {
   id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id),
   name: text("name").notNull(),
   provider: text("provider").notNull(), // 'openai', 'anthropic', 'local'
   endpoint: text("endpoint"),
@@ -52,6 +64,7 @@ export const llm_configs = pgTable("llm_configs", {
 // US-017: Reviews / Flagged Content
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id),
   content: text("content").notNull(),
   source: text("source"), // Where it came from
   violationType: text("violation_type", { enum: ['user_input', 'ai_response'] }).default('user_input'), // Whether user or AI generated the violation
@@ -69,6 +82,7 @@ export const reviews = pgTable("reviews", {
 // US-027: Audit Logs
 export const audit_logs = pgTable("audit_logs", {
   id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id),
   userId: varchar("user_id").notNull(),
   action: text("action").notNull(), // 'login', 'create_policy', etc.
   details: jsonb("details"),
@@ -77,6 +91,17 @@ export const audit_logs = pgTable("audit_logs", {
 });
 
 // === RELATIONS ===
+export const projectsRelations = relations(projects, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [projects.ownerId],
+    references: [users.id],
+  }),
+  policies: many(policies),
+  reviews: many(reviews),
+  auditLogs: many(audit_logs),
+  llmConfigs: many(llm_configs),
+}));
+
 export const userProfilesRelations = relations(user_profiles, ({ one }) => ({
   user: one(users, {
     fields: [user_profiles.userId],
@@ -84,18 +109,41 @@ export const userProfilesRelations = relations(user_profiles, ({ one }) => ({
   }),
 }));
 
-export const policiesRelations = relations(policies, ({ many }) => ({
+export const policiesRelations = relations(policies, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [policies.projectId],
+    references: [projects.id],
+  }),
   reviews: many(reviews),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
+  project: one(projects, {
+    fields: [reviews.projectId],
+    references: [projects.id],
+  }),
   policy: one(policies, {
     fields: [reviews.policyId],
     references: [policies.id],
   }),
 }));
 
+export const auditLogsRelations = relations(audit_logs, ({ one }) => ({
+  project: one(projects, {
+    fields: [audit_logs.projectId],
+    references: [projects.id],
+  }),
+}));
+
+export const llmConfigsRelations = relations(llm_configs, ({ one }) => ({
+  project: one(projects, {
+    fields: [llm_configs.projectId],
+    references: [projects.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
+export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertUserProfileSchema = createInsertSchema(user_profiles);
 export const insertPolicySchema = createInsertSchema(policies).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertLlmConfigSchema = createInsertSchema(llm_configs).omit({ id: true, createdAt: true });
@@ -103,6 +151,11 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, c
 export const insertAuditLogSchema = createInsertSchema(audit_logs).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
+
+// Projects
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
+export type UpdateProject = Partial<InsertProject>;
 
 // Profiles
 export type UserProfile = typeof user_profiles.$inferSelect;

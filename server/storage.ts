@@ -1,16 +1,24 @@
 import { db } from "./db";
 import {
-  users, user_profiles, policies, llm_configs, reviews, audit_logs,
+  users, user_profiles, policies, llm_configs, reviews, audit_logs, projects,
   type User, type InsertUser,
   type UserProfile, type InsertUserProfile, type UpdateUserProfile,
   type Policy, type InsertPolicy, type UpdatePolicy,
   type LlmConfig, type InsertLlmConfig, type UpdateLlmConfig,
   type Review, type InsertReview, type ReviewDecision,
+  type Project, type InsertProject, type UpdateProject,
   type DashboardStats, type ViolationTrend
 } from "@shared/schema";
 import { eq, desc, sql, and } from "drizzle-orm";
 
 export interface IStorage {
+  // Projects
+  getProjects(ownerId: string): Promise<Project[]>;
+  getProject(id: number): Promise<Project | undefined>;
+  createProject(project: InsertProject): Promise<Project>;
+  updateProject(id: number, updates: UpdateProject): Promise<Project>;
+  deleteProject(id: number): Promise<void>;
+
   // Profiles
   getUserProfile(userId: string): Promise<UserProfile | undefined>;
   getAllUserProfiles(): Promise<UserProfile[]>;
@@ -18,7 +26,7 @@ export interface IStorage {
   updateUserProfile(userId: string, updates: UpdateUserProfile): Promise<UserProfile>;
 
   // Policies
-  getPolicies(): Promise<Policy[]>;
+  getPolicies(projectId?: number): Promise<Policy[]>;
   getPolicy(id: number): Promise<Policy | undefined>;
   createPolicy(policy: InsertPolicy): Promise<Policy>;
   updatePolicy(id: number, updates: UpdatePolicy): Promise<Policy>;
@@ -26,26 +34,54 @@ export interface IStorage {
   generatePolicySdk(id: number): Promise<{ code: string; language: string; filename: string } | undefined>;
 
   // LLM Configs
-  getLlmConfigs(): Promise<LlmConfig[]>;
+  getLlmConfigs(projectId?: number): Promise<LlmConfig[]>;
   createLlmConfig(config: InsertLlmConfig): Promise<LlmConfig>;
   deleteLlmConfig(id: number): Promise<void>;
 
   // Reviews
-  getReviews(status?: string): Promise<Review[]>;
+  getReviews(projectId?: number, status?: string): Promise<Review[]>;
   getReview(id: number): Promise<Review | undefined>;
   createReview(review: InsertReview): Promise<Review>;
   updateReviewDecision(id: number, decision: ReviewDecision, reviewerId: string): Promise<Review>;
 
   // Audit Logs
-  getAuditLogs(): Promise<any[]>;
+  getAuditLogs(projectId?: number): Promise<any[]>;
   createAuditLog(log: any): Promise<any>;
 
   // Analytics
-  getDashboardStats(): Promise<DashboardStats>;
-  getViolationTrends(): Promise<ViolationTrend[]>;
+  getDashboardStats(projectId?: number): Promise<DashboardStats>;
+  getViolationTrends(projectId?: number): Promise<ViolationTrend[]>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Projects
+  async getProjects(ownerId: string): Promise<Project[]> {
+    return await db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
+  }
+
+  async getProject(id: number): Promise<Project | undefined> {
+    const [project] = await db.select().from(projects).where(eq(projects.id, id));
+    return project;
+  }
+
+  async createProject(project: InsertProject): Promise<Project> {
+    const [newProject] = await db.insert(projects).values(project).returning();
+    return newProject;
+  }
+
+  async updateProject(id: number, updates: UpdateProject): Promise<Project> {
+    const [updated] = await db
+      .update(projects)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(projects.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteProject(id: number): Promise<void> {
+    await db.delete(projects).where(eq(projects.id, id));
+  }
+
   // Profiles
   async getUserProfile(userId: string): Promise<UserProfile | undefined> {
     const [profile] = await db.select().from(user_profiles).where(eq(user_profiles.userId, userId));
@@ -71,7 +107,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Policies
-  async getPolicies(): Promise<Policy[]> {
+  async getPolicies(projectId?: number): Promise<Policy[]> {
+    if (projectId) {
+      return await db.select().from(policies).where(eq(policies.projectId, projectId)).orderBy(desc(policies.createdAt));
+    }
     return await db.select().from(policies).orderBy(desc(policies.createdAt));
   }
 
@@ -218,7 +257,10 @@ export type { PolicyCheckResult, PolicyConfig };
   }
 
   // LLM Configs
-  async getLlmConfigs(): Promise<LlmConfig[]> {
+  async getLlmConfigs(projectId?: number): Promise<LlmConfig[]> {
+    if (projectId) {
+      return await db.select().from(llm_configs).where(eq(llm_configs.projectId, projectId)).orderBy(desc(llm_configs.createdAt));
+    }
     return await db.select().from(llm_configs).orderBy(desc(llm_configs.createdAt));
   }
 
@@ -232,8 +274,16 @@ export type { PolicyCheckResult, PolicyConfig };
   }
 
   // Reviews
-  async getReviews(status?: string): Promise<any[]> {
-    // Returns reviews with joined policy info and reviewer user info
+  async getReviews(projectId?: number, status?: string): Promise<any[]> {
+    let whereConditions = [];
+    
+    if (projectId) {
+      whereConditions.push(eq(reviews.projectId, projectId));
+    }
+    if (status) {
+      whereConditions.push(eq(reviews.status, status));
+    }
+
     const query = db
       .select({
         review: reviews,
@@ -244,13 +294,13 @@ export type { PolicyCheckResult, PolicyConfig };
       .leftJoin(policies, eq(reviews.policyId, policies.id))
       .leftJoin(users, eq(reviews.reviewerId, users.id));
     
-    if (status) {
-      query.where(eq(reviews.status, status));
+    let results;
+    if (whereConditions.length > 0) {
+      results = await query.where(and(...whereConditions)).orderBy(desc(reviews.createdAt));
+    } else {
+      results = await query.orderBy(desc(reviews.createdAt));
     }
     
-    const results = await query.orderBy(desc(reviews.createdAt));
-    
-    // Transform results to flatten structure
     return results.map(r => ({
       ...r.review,
       policyName: r.policyName,
@@ -259,7 +309,6 @@ export type { PolicyCheckResult, PolicyConfig };
   }
 
   async getReview(id: number): Promise<any | undefined> {
-    // Returns review with joined policy info and reviewer user info
     const results = await db
       .select({
         review: reviews,
@@ -302,13 +351,24 @@ export type { PolicyCheckResult, PolicyConfig };
   }
 
   // Analytics
-  async getDashboardStats(): Promise<DashboardStats> {
-    const [totalEvaluations] = await db.select({ count: sql<number>`count(*)` }).from(reviews);
-    const [pendingReviews] = await db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.status, 'pending'));
-    const [activePolicies] = await db.select({ count: sql<number>`count(*)` }).from(policies).where(eq(policies.isEnabled, true));
+  async getDashboardStats(projectId?: number): Promise<DashboardStats> {
+    let reviewQuery = db.select({ count: sql<number>`count(*)` }).from(reviews);
+    let pendingQuery = db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.status, 'pending'));
+    let policyQuery = db.select({ count: sql<number>`count(*)` }).from(policies).where(eq(policies.isEnabled, true));
+    let harmfulQuery = db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.decision, 'harmful'));
+
+    if (projectId) {
+      reviewQuery = db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.projectId, projectId));
+      pendingQuery = db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(eq(reviews.status, 'pending'), eq(reviews.projectId, projectId)));
+      policyQuery = db.select({ count: sql<number>`count(*)` }).from(policies).where(and(eq(policies.isEnabled, true), eq(policies.projectId, projectId)));
+      harmfulQuery = db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(eq(reviews.decision, 'harmful'), eq(reviews.projectId, projectId)));
+    }
+
+    const [totalEvaluations] = await reviewQuery;
+    const [pendingReviews] = await pendingQuery;
+    const [activePolicies] = await policyQuery;
+    const [harmfulCount] = await harmfulQuery;
     
-    // Violation rate: harmful / total reviewed
-    const [harmfulCount] = await db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.decision, 'harmful'));
     const violationRate = totalEvaluations.count > 0 ? (harmfulCount.count / totalEvaluations.count) * 100 : 0;
 
     return {
@@ -316,12 +376,11 @@ export type { PolicyCheckResult, PolicyConfig };
       violationRate: Number(violationRate.toFixed(1)),
       pendingReviews: Number(pendingReviews.count),
       activePolicies: Number(activePolicies.count),
-      recentAlerts: 0, // Mock for now
+      recentAlerts: 0,
     };
   }
 
-  async getViolationTrends(): Promise<ViolationTrend[]> {
-    // Mock trend data for now, real implementation would group by date
+  async getViolationTrends(projectId?: number): Promise<ViolationTrend[]> {
     return [
       { date: '2025-01-01', count: 12, category: 'harmful' },
       { date: '2025-01-02', count: 19, category: 'harmful' },
@@ -332,7 +391,10 @@ export type { PolicyCheckResult, PolicyConfig };
   }
 
   // Audit Logs
-  async getAuditLogs(): Promise<any[]> {
+  async getAuditLogs(projectId?: number): Promise<any[]> {
+    if (projectId) {
+      return await db.select().from(audit_logs).where(eq(audit_logs.projectId, projectId)).orderBy(desc(audit_logs.createdAt));
+    }
     return await db.select().from(audit_logs).orderBy(desc(audit_logs.createdAt));
   }
 
