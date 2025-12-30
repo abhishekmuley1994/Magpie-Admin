@@ -46,7 +46,7 @@ export default function Policy() {
           <Button variant="ghost" size="sm" onClick={() => setLocation("/projects")} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" /> Back to Projects
           </Button>
-          <h1 className="text-2xl font-bold">Master Policy</h1>
+          <h1 className="text-2xl font-bold">Policy</h1>
           <p className="text-muted-foreground mt-1">Loading your content moderation policy...</p>
         </div>
       </div>
@@ -59,7 +59,7 @@ export default function Policy() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Shield className="w-6 h-6 text-primary" />
-            {policy.name}
+            Policy
           </h1>
           <p className="text-muted-foreground mt-1">{policy.description}</p>
         </div>
