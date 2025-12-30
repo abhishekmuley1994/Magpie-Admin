@@ -11,7 +11,7 @@ import Landing from "@/pages/Landing";
 import Projects from "@/pages/Projects";
 import ProjectLayout from "@/components/ProjectLayout";
 import Dashboard from "@/pages/Dashboard";
-import Policies from "@/pages/Policies";
+import Policy from "@/pages/Policy";
 import Reviews from "@/pages/Reviews";
 import AuditLogs from "@/pages/AuditLogs";
 import Team from "@/pages/Team";
@@ -104,8 +104,8 @@ function Router() {
       <Route path="/project/:projectId/dashboard">
         {() => <ProjectRoute component={Dashboard} />}
       </Route>
-      <Route path="/project/:projectId/policies">
-        {() => <ProjectRoute component={Policies} />}
+      <Route path="/project/:projectId/policy">
+        {() => <ProjectRoute component={Policy} />}
       </Route>
       <Route path="/project/:projectId/reviews">
         {() => <ProjectRoute component={Reviews} />}
