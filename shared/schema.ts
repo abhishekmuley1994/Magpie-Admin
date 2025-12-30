@@ -90,6 +90,74 @@ export const audit_logs = pgTable("audit_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// LLM Events - Observability Logs
+export const llm_events = pgTable("llm_events", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => projects.id),
+  requestId: varchar("request_id").notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+  
+  // Request Tracing
+  modelName: text("model_name"),
+  modelVersion: text("model_version"),
+  provider: text("provider"), // openai, anthropic, etc.
+  inputPrompt: text("input_prompt"),
+  systemPrompt: text("system_prompt"),
+  outputResponse: text("output_response"),
+  finishReason: text("finish_reason"), // stop, length, content_filter
+  metadata: jsonb("metadata"), // user, session, app, feature, environment
+  
+  // Latency Metrics (in milliseconds)
+  totalLatencyMs: integer("total_latency_ms"),
+  timeToFirstTokenMs: integer("time_to_first_token_ms"),
+  generationTimeMs: integer("generation_time_ms"),
+  networkLatencyMs: integer("network_latency_ms"),
+  queueWaitTimeMs: integer("queue_wait_time_ms"),
+  tokensPerSecond: real("tokens_per_second"),
+  
+  // Token Usage
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  totalTokens: integer("total_tokens"),
+  contextWindowUtilization: real("context_window_utilization"), // percentage
+  truncated: boolean("truncated").default(false),
+  
+  // Cost
+  inputCost: real("input_cost"),
+  outputCost: real("output_cost"),
+  totalCost: real("total_cost"),
+  currency: text("currency").default("USD"),
+  
+  // Quality Metrics
+  completionSuccess: boolean("completion_success").default(true),
+  formatCompliance: boolean("format_compliance"),
+  instructionFollowing: boolean("instruction_following"),
+  onTopicRelevance: boolean("on_topic_relevance"),
+  responseLength: integer("response_length"), // characters
+  
+  // Error Information
+  hasError: boolean("has_error").default(false),
+  errorType: text("error_type"), // rate_limit, timeout, context_overflow, etc.
+  errorMessage: text("error_message"),
+  httpStatusCode: integer("http_status_code"),
+  retryable: boolean("retryable"),
+  fallbackAttempted: boolean("fallback_attempted"),
+  fallbackSuccess: boolean("fallback_success"),
+  
+  // Model Behavior
+  responseSentiment: text("response_sentiment"), // positive, negative, neutral
+  responseTone: text("response_tone"), // formal, casual, technical
+  certaintyLevel: text("certainty_level"), // high, medium, low
+  verbosity: text("verbosity"), // concise, moderate, verbose
+  
+  // Configuration
+  temperature: real("temperature"),
+  topP: real("top_p"),
+  maxTokens: integer("max_tokens"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(users, {
@@ -100,6 +168,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   reviews: many(reviews),
   auditLogs: many(audit_logs),
   llmConfigs: many(llm_configs),
+  llmEvents: many(llm_events),
 }));
 
 export const userProfilesRelations = relations(user_profiles, ({ one }) => ({
@@ -142,6 +211,13 @@ export const llmConfigsRelations = relations(llm_configs, ({ one }) => ({
   }),
 }));
 
+export const llmEventsRelations = relations(llm_events, ({ one }) => ({
+  project: one(projects, {
+    fields: [llm_events.projectId],
+    references: [projects.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
 export const insertProjectSchema = createInsertSchema(projects)
   .omit({ id: true, createdAt: true, updatedAt: true, ownerId: true })
@@ -151,6 +227,7 @@ export const insertPolicySchema = createInsertSchema(policies).omit({ id: true, 
 export const insertLlmConfigSchema = createInsertSchema(llm_configs).omit({ id: true, createdAt: true });
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true, reviewedAt: true });
 export const insertAuditLogSchema = createInsertSchema(audit_logs).omit({ id: true, createdAt: true });
+export const insertLlmEventSchema = createInsertSchema(llm_events).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -185,6 +262,10 @@ export type ReviewDecision = {
 // Audit Logs
 export type AuditLog = typeof audit_logs.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// LLM Events
+export type LlmEvent = typeof llm_events.$inferSelect;
+export type InsertLlmEvent = z.infer<typeof insertLlmEventSchema>;
 
 // Analytics / Dashboard types
 export type DashboardStats = {

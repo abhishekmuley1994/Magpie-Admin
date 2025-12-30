@@ -99,6 +99,19 @@ SECURITY & SAFETY (Enabled):
     res.json(logs);
   });
 
+  // LLM Events (project-scoped observability)
+  app.get(api.llmEvents.list.path, isAuthenticated, async (req, res) => {
+    const projectId = Number(req.params.projectId);
+    const events = await storage.getLlmEvents(projectId);
+    res.json(events);
+  });
+
+  app.get(api.llmEvents.get.path, isAuthenticated, async (req, res) => {
+    const event = await storage.getLlmEvent(Number(req.params.id));
+    if (!event) return res.status(404).json({ message: "LLM event not found" });
+    res.json(event);
+  });
+
   // Profiles
   app.get(api.profiles.me.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

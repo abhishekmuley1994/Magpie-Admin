@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertPolicySchema, insertLlmConfigSchema, insertProjectSchema, policies, llm_configs, reviews, user_profiles, projects } from './schema';
+import { insertPolicySchema, insertLlmConfigSchema, insertProjectSchema, policies, llm_configs, reviews, user_profiles, projects, llm_events } from './schema';
 
 // ============================================
 // SHARED ERROR SCHEMAS
@@ -83,6 +83,25 @@ export const api = {
           ipAddress: z.string().optional(),
           createdAt: z.date(),
         })),
+      },
+    },
+  },
+
+  // LLM Events (Observability)
+  llmEvents: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/projects/:projectId/llm-events',
+      responses: {
+        200: z.array(z.custom<typeof llm_events.$inferSelect>()),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/projects/:projectId/llm-events/:id',
+      responses: {
+        200: z.custom<typeof llm_events.$inferSelect>(),
+        404: errorSchemas.notFound,
       },
     },
   },
