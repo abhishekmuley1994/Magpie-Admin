@@ -49,7 +49,11 @@ export default function Projects() {
 
   const handleCreate = () => {
     if (!name.trim()) return;
-    createMutation.mutate({ name: name.trim(), description: description.trim() });
+    const data: any = { name: name.trim() };
+    if (description.trim()) {
+      data.description = description.trim();
+    }
+    createMutation.mutate(data);
   };
 
   const selectProject = (projectId: number) => {

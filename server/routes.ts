@@ -30,6 +30,7 @@ export async function registerRoutes(
 
   app.post(api.projects.create.path, isAuthenticated, async (req: any, res) => {
     try {
+      console.log("Request body:", JSON.stringify(req.body));
       const input = api.projects.create.input.parse(req.body);
       const ownerId = req.user.claims.sub;
       const project = await storage.createProject({ ...input, ownerId });
@@ -67,8 +68,10 @@ SECURITY & SAFETY (Enabled):
       res.status(201).json(project);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.log("Zod error:", JSON.stringify(error.errors));
         res.status(400).json({ message: error.errors[0].message });
       } else {
+        console.log("Error:", error);
         res.status(500).json({ message: "Internal server error" });
       }
     }
